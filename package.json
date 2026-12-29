@@ -1,0 +1,35 @@
+{
+  "name": "obsidian-shion-writer",
+  "version": "1.0.0",
+  "description": "Obsidian plugin: hexo-theme-shion writing experience without changing documents",
+  "main": "index.js",
+  "scripts": {
+    "build:js": "node scripts/build.mjs",
+    "build:css": "node scripts/build-css.mjs",
+    "build": "node scripts/build.mjs && node scripts/build-css.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "install:plugin": "node scripts/install.mjs",
+    "verify:visual": "node scripts/visual-check.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.13",
+    "@electron/asar": "^4.3.4",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "obsidian": "^1.16.0",
+    "postcss": "^8.5.35",
+    "postcss-selector-parser": "^7.2.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "sass": "^2.3.0",
+    "typescript": "^7.1.2",
+    "unified": "^11.0.5"
+  }
+}
