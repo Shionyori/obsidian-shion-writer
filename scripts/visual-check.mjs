@@ -1,0 +1,483 @@
+#!/usr/bin/env node
+/**
+ * Visual / cascade verification with headless Edge (or Chrome).
+ * Loads real Obsidian app.css + our generated styles.css against DOM fixtures
+ * matching Obsidian's reading view / Live Preview markup, then reads computed
+ * styles and captures screenshots.
+ *
+ * Usage: node scripts/visual-check.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TMP = path.join(ROOT, 'test', '.tmp');
+fs.mkdirSync(TMP, { recursive: true });
+
+const BROWSERS = [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+];
+const browser = BROWSERS.find((p) => fs.existsSync(p));
+if (!browser) {
+  console.error('No Edge/Chrome found for visual check.');
+  process.exit(0);
+}
+
+const PROFILE_DIR = path.join(os.tmpdir(), 'edge-shion-visual-profile');
+fs.mkdirSync(PROFILE_DIR, { recursive: true });
+fs.copyFileSync(
+  path.join(ROOT, 'dist', 'shion-writer', 'styles.css'),
+  path.join(TMP, 'styles.css'),
+);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+};
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const file = path.join(TMP, path.normalize(urlPath).replace(/^([/.\\])+/, ''));
+  if (!file.startsWith(TMP) || !fs.existsSync(file)) {
+    res.writeHead(404);
+    res.end('not found');
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const BASE = 'http://127.0.0.1:' + server.address().port;
+
+// Copy Obsidian's own stylesheet so the fixture mirrors the real cascade.
+const obsidianCssCandidates = [
+  'C:/Users/26375/AppData/Local/Temp/obs/app.css',
+  path.join(os.tmpdir(), 'obs', 'app.css'),
+];
+const obsidianCss = obsidianCssCandidates.find((p) => fs.existsSync(p));
+let obsidianCssLink = '';
+if (obsidianCss) {
+  fs.copyFileSync(obsidianCss, path.join(TMP, 'obsidian-app.css'));
+  obsidianCssLink = '<link rel="stylesheet" href="obsidian-app.css">';
+} else {
+  console.warn('Obsidian app.css not found; verifying against our stylesheet only.');
+}
+
+const READING_HTML = `
+<div class="markdown-reading-view" style="height:100%"><div class="markdown-preview-view markdown-rendered shion-doc is-readable-line-width" id="preview">
+  <div class="markdown-preview-sizer markdown-preview-section" id="sizer" style="padding-bottom: 750px">
+    <div class="inline-title" id="title">网络基础知识</div>
+    <div class="el-h1"><h1 id="h1">一级标题 Heading 1</h1></div>
+    <div class="el-h2"><h2 id="h2">二级标题 Heading 2</h2></div>
+    <div class="el-p"><p id="p">正文段落，包含 <strong id="strong">加粗强调</strong>、<mark id="mark">高亮文本</mark>、<del id="del">删除线</del>、<code id="inline-code">inlineCode()</code>、<a href="#" id="link">内部链接</a> 和 <a class="external-link" href="https://example.com" id="external">外部链接</a>。</p></div>
+    <div class="el-div"><blockquote id="quote"><p>引用的内容，包含一段较长的文字用于查看主题的引用块样式。</p></blockquote></div>
+    <div class="el-div shion-tag-render">
+      <div class="note note-info" id="note-info"><p>补充说明或背景信息。适合放在正文中提供额外上下文。</p></div>
+    </div>
+    <div class="el-div shion-tag-render">
+      <div class="note note-warning" id="note-warning"><p>提醒注意潜在风险或重要事项。</p></div>
+    </div>
+    <div class="el-div shion-tag-render">
+      <details class="tag-details" id="details" open>
+        <summary id="summary">点击展开：环境配置步骤</summary>
+        <div class="tag-details-body"><div class="tag-details-inner"><p>折叠内容</p></div></div>
+      </details>
+    </div>
+    <div class="el-div shion-tag-render">
+      <div class="tabs" id="tabs">
+        <div class="tabs-header">
+          <button class="tab-btn active" data-tab="0" id="tab-active">TypeScript</button>
+          <button class="tab-btn" data-tab="1" id="tab-inactive">JavaScript</button>
+        </div>
+        <div class="tabs-content">
+          <div class="tab-panel active" data-tab="0"><p>标签页内容一</p></div>
+          <div class="tab-panel" data-tab="1"><p>标签页内容二</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="el-div shion-tag-render">
+      <a class="tag-link-card" href="https://hexo.io" target="_blank" rel="noopener" id="link-card">
+        <span class="link-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M0 0h24v24H0z"/></svg></span>
+        <span class="link-card-body">
+          <span class="link-card-title" id="link-card-title">Hexo</span>
+          <span class="link-card-desc">A fast, simple &amp; powerful blog framework</span>
+          <span class="link-card-url">https://hexo.io</span>
+        </span>
+      </a>
+    </div>
+    <div class="el-div">
+      <div class="table-wrapper"><table id="table"><thead><tr><th>评论系统</th><th>类型</th></tr></thead><tbody><tr><td>Giscus</td><td>GitHub Discussions</td></tr><tr><td>Waline</td><td>自托管</td></tr></tbody></table></div>
+    </div>
+    <div class="el-ul"><ul class="has-list-bullet"><li><span class="list-bullet" id="reading-bullet"></span>阅读视图列表项</li></ul></div>
+    <div class="el-div">
+      <pre class="shion-has-ln" id="pre">
+        <span class="shion-code-gutter" aria-hidden="true">1
+2</span>
+        <code id="code"><span class="shion-code-line"><span class="token keyword">const</span> x = 1;</span><span class="shion-code-line"><span class="token keyword">const</span> y = 2;</span></code>
+        <button class="copy-code-button" id="copy">Copy</button>
+      </pre>
+    </div>
+    <div class="el-p"><p>普通段落用于检查行高与底部间距，以及 <a href="#" class="internal-link">内部链接</a> 的颜色。</p></div>
+  </div>
+</div></div>
+`;
+
+const LP_HTML = `
+<div class="view-content" style="height:100%"><div class="markdown-source-view mod-cm6 cm-s-obsidian shion-doc" id="lp">
+  <div class="cm-editor cm-s-obsidian"><div class="cm-scroller"><div class="cm-sizer">
+    <div class="cm-contentContainer"><div class="cm-content">
+      <div class="cm-line HyperMD-header HyperMD-header-1"><span>一级标题</span></div>
+      <div class="cm-line HyperMD-header HyperMD-header-2"><span>二级标题</span></div>
+      <div class="cm-line"><span>普通正文段落，<span class="cm-strong">加粗</span>、<span class="cm-highlight">高亮</span>、<span class="cm-inline-code">code</span>。</span></div>
+      <div class="cm-line HyperMD-list-line"><span class="list-bullet" id="lp-bullet"></span><span>列表项一</span></div>
+      <div class="cm-line shion-lp shion-lp-note shion-lp-note-info shion-lp-note-first"><span>第一行提示内容</span></div>
+      <div class="cm-line shion-lp shion-lp-note shion-lp-note-info shion-lp-note-last"><span>第二行提示内容</span></div>
+      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-begin"><span class="cm-formatting">&#96;&#96;&#96;</span><span>js</span></div>
+      <div class="cm-line HyperMD-codeblock"><span class="cm-keyword">const</span> <span class="cm-def">x</span> <span class="cm-operator">=</span> <span class="cm-number">1</span>;</div>
+      <div class="cm-line HyperMD-codeblock"><span class="cm-type">string</span> <span class="cm-variable">name</span> <span class="cm-operator">=</span> <span class="cm-string">"hi"</span>; <span class="cm-comment">// note</span></div>
+      <div class="cm-line HyperMD-codeblock"><span class="cm-keyword">return</span> <span class="cm-bool">true</span>; <span class="cm-bool">false</span></div>
+      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-end"><span class="cm-formatting">&#96;&#96;&#96;</span></div>
+      <div class="cm-line shion-lp-paragraph-gap" id="lp-gap"></div>
+      <div class="cm-line shion-lp-hidden-marker-line" id="lp-hidden"></div>
+      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-first" id="lp-quote-first"><span>引用一</span></div>
+      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-last" id="lp-quote-last"><span>引用二</span></div>
+      <div class="cm-line"><div class="cm-embed-block cm-table-widget markdown-rendered" id="lp-table-widget"><div class="table-wrapper"><table id="lp-table"><thead><tr><th><div class="table-cell-wrapper" id="lp-table-cell">A</div></th></tr></thead><tbody><tr><td><div class="table-cell-wrapper">B</div></td></tr></tbody></table></div><div class="table-cell-wrapper" id="lp-table-cell-editor"><div class="cm-editor"><div class="cm-scroller" id="lp-cell-scroller"><div class="cm-content"><div class="cm-line">A</div></div></div></div></div></div></div>
+    </div></div>
+  </div></div></div>
+</div></div>
+`;
+
+// Minimal CodeMirror base theme rules (normally injected at runtime by CM6).
+const CM_BASE_CSS = `
+.cm-editor { display: flex; flex-direction: column; }
+.cm-scroller { display: flex !important; align-items: flex-start !important; }
+.cm-contentContainer { display: flex; align-items: stretch; }
+.cm-content { margin: 0; flex-grow: 1; flex-shrink: 0; display: block; white-space: pre; word-wrap: normal; box-sizing: border-box; min-height: 100%; padding: 4px 0; outline: none; }
+.cm-line { display: block; padding: 0 2px 0 6px; }
+`;
+
+const METRICS_JS = `
+<script>
+const out = {};
+const cs = (sel, pseudo) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const s = getComputedStyle(el, pseudo || null);
+  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace'];
+  const r = {};
+  for (const k of pick) r[k] = s[k];
+  return r;
+};
+const map = {
+  preview: ['#preview'], sizer: ['.markdown-preview-sizer'], title: ['#title'], p: ['#p'],
+  h1: ['#h1'], h2: ['#h2'], strong: ['#strong'], mark: ['#mark'], del: ['#del'],
+  inlineCode: ['#inline-code'], link: ['#link'], external: ['#external'],
+  externalAfter: ['#external', '::after'], quote: ['#quote'],
+  noteInfo: ['#note-info'], noteWarning: ['#note-warning'],
+  noteInfoBefore: ['#note-info', '::before'],
+  details: ['#details'], summary: ['#summary'],
+  tabs: ['#tabs'], tabActive: ['#tab-active'], tabInactive: ['#tab-inactive'],
+  linkCard: ['#link-card'], linkCardTitle: ['#link-card-title'],
+  table: ['#table'], th: ['#table th'], td: ['#table td'],
+  pre: ['#pre'], readingCode: ['#code'], readingInlineCode: ['#inline-code'], gutter: ['.shion-code-gutter'], codeLine: ['.shion-code-line'],
+  keyword: ['.token.keyword'], copy: ['#copy'],
+  readingBullet: ['#reading-bullet'],
+};
+for (const [k, [sel, pseudo]] of Object.entries(map)) out[k] = cs(sel, pseudo);
+const lpp = (sel, pseudo) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const s = getComputedStyle(el, pseudo || null);
+  const r = {};
+  for (const k of ['fontSize','lineHeight','fontFamily','backgroundColor','paddingTop','paddingBottom','paddingLeft','paddingRight','borderLeft','borderBottom','fontWeight','position','width','color','display','content']) r[k] = s[k];
+  return r;
+};
+out.lp = {
+  sizer: lpp('#lp .cm-sizer'),
+  header1: lpp('#lp .HyperMD-header-1'),
+  noteLine: lpp('#lp .shion-lp-note'),
+  codeBeginBefore: lpp('#lp .HyperMD-codeblock-begin', '::before'),
+  codeLineBefore: lpp('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin)', '::before'),
+  codeBegin: cs('#lp .HyperMD-codeblock-begin'),
+  codeLine: cs('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin):not(.HyperMD-codeblock-end)'),
+  codeEnd: cs('#lp .HyperMD-codeblock-end'),
+  tokenKeyword: cs('#lp .cm-keyword'),
+  tokenDef: cs('#lp .cm-def'),
+  tokenString: cs('#lp .cm-string'),
+  tokenNumber: cs('#lp .cm-number'),
+  tokenType: cs('#lp .cm-type'),
+  tokenBool: cs('#lp .cm-bool'),
+  tokenComment: cs('#lp .cm-comment'),
+  tokenOperator: cs('#lp .cm-operator'),
+  listBullet: cs('#lp .list-bullet'),
+  listBulletAfter: cs('#lp .list-bullet', '::after'),
+  noteFirstAfter: cs('#lp .shion-lp-note-first', '::after'),
+  gapLine: cs('#lp .shion-lp-paragraph-gap'),
+  hiddenLine: cs('#lp .shion-lp-hidden-marker-line'),
+  header1After: cs('#lp .HyperMD-header-1', '::after'),
+  quoteFirst: cs('#lp-quote-first'),
+  quoteLast: cs('#lp-quote-last'),
+  quoteGlyph: cs('#lp-quote-first', '::before'),
+  lpTable: cs('#lp-table'),
+  lpTableCell: cs('#lp-table-cell'),
+  lpCellScroller: cs('#lp-cell-scroller'),
+  lpTableCellEditor: cs('#lp-table-cell-editor'),
+};
+const pv = document.querySelector('#preview');
+const sz = document.querySelector('.markdown-preview-sizer');
+const lpSizer = document.querySelector('#lp .cm-sizer');
+const lpContent = document.querySelector('#lp .cm-content');
+const lpScroller = document.querySelector('#lp .cm-scroller');
+out.layout = {
+  sizerPaddingBottom: getComputedStyle(sz).paddingBottom,
+  sizerMarginBottom: getComputedStyle(sz).marginBottom,
+  previewScrollHeight: pv.scrollHeight,
+  previewClientHeight: pv.clientHeight,
+  sizerHeight: sz.offsetHeight,
+  lpSizerMinHeight: getComputedStyle(lpSizer).minHeight,
+  lpSizerHeight: lpSizer.offsetHeight,
+  lpContentPaddingBottom: getComputedStyle(lpContent).paddingBottom,
+  lpScrollerPaddingBottom: getComputedStyle(lpScroller).paddingBottom,
+  lpScrollerScrollHeight: lpScroller.scrollHeight,
+  lpScrollerClientHeight: lpScroller.clientHeight,
+};
+const pre = document.createElement('pre');
+pre.id = 'metrics';
+pre.textContent = JSON.stringify(out);
+document.body.appendChild(pre);
+</script>
+`;
+
+function page(mode, { kind = 'metrics' } = {}) {
+  let content;
+  let extraStyle = '';
+  if (kind === 'reading') content = READING_HTML;
+  else if (kind === 'lp') {
+    content = LP_HTML;
+    extraStyle = CM_BASE_CSS;
+  } else {
+    content = READING_HTML + LP_HTML + METRICS_JS;
+    extraStyle = CM_BASE_CSS;
+  }
+  return `<!doctype html>
+<html><head><meta charset="utf-8">
+${obsidianCssLink}
+<link rel="stylesheet" href="styles.css">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; }
+${extraStyle}
+</style>
+</head>
+<body class="${mode}">
+${content}
+</body></html>`;
+}
+
+async function dump(mode, kind) {
+  const file = path.join(TMP, `fixture-${kind}-${mode}.html`);
+  fs.writeFileSync(file, page(mode, { kind }), 'utf8');
+  const url = BASE + '/' + path.basename(file);
+  const { stdout } = await execFileAsync(
+    browser,
+    [
+      '--headless=new',
+      '--user-data-dir=' + PROFILE_DIR,
+      '--disable-gpu',
+      '--no-sandbox',
+      '--hide-scrollbars',
+      '--virtual-time-budget=2500',
+      '--window-size=1280,2400',
+      '--dump-dom',
+      url,
+    ],
+    { encoding: 'utf8', maxBuffer: 30 * 1024 * 1024, timeout: 45000 },
+  );
+  return stdout;
+}
+
+async function run(mode) {
+  const dom = await dump(mode, 'metrics');
+  const m = dom.match(/<pre id="metrics">([\s\S]*?)<\/pre>/);
+  if (!m) throw new Error('metrics not found for ' + mode);
+  const json = m[1]
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+  return { metrics: JSON.parse(json) };
+}
+
+async function screenshot(mode, kind) {
+  const file = path.join(TMP, `fixture-${kind}-${mode}.html`);
+  fs.writeFileSync(file, page(mode, { kind }), 'utf8');
+  const url = BASE + '/' + path.basename(file);
+  const shot = path.join(TMP, `shion-${kind}-${mode}.png`);
+  await execFileAsync(
+    browser,
+    [
+      '--headless=new',
+      '--user-data-dir=' + PROFILE_DIR,
+      '--disable-gpu',
+      '--no-sandbox',
+      '--hide-scrollbars',
+      '--virtual-time-budget=2500',
+      '--window-size=1280,1500',
+      `--screenshot=${shot}`,
+      url,
+    ],
+    { encoding: 'utf8', timeout: 45000 },
+  );
+  return shot;
+}
+
+const light = await run('theme-light');
+const dark = await run('theme-dark');
+
+let failed = 0;
+function expect(name, actual, check, detail) {
+  const ok = check(actual);
+  if (!ok) {
+    failed++;
+    console.error(`✖ ${name}: ${detail || ''} got=${JSON.stringify(actual)}`);
+  } else {
+    console.log(`✔ ${name}`);
+  }
+}
+
+// ── light mode assertions ─────────────────────────────────────
+const L = light.metrics;
+expect('reading paragraph font-size = 16.95px (15px * 1.13)', L.p.fontSize, (v) => v === '16.95px');
+expect('reading paragraph line-height = 29.6625px (1.75)', L.p.lineHeight, (v) => v === '29.6625px');
+expect('reading paragraph font-family WenKai first', L.p.fontFamily, (v) => /LXGW WenKai/.test(v));
+expect('reading paragraph color = #2d2c32', L.p.color, (v) => v === 'rgb(45, 44, 50)');
+expect('strong color = primary #6b82ba', L.strong.color, (v) => v === 'rgb(107, 130, 186)');
+expect('mark background = #f0e4c8', L.mark.backgroundColor, (v) => v === 'rgb(240, 228, 200)');
+expect('mark radius 4px', L.mark.borderRadius, (v) => v === '4px');
+expect('del uses gradient line', L.del.backgroundImage, (v) => /linear-gradient/.test(v));
+expect('inline code font monospace', L.inlineCode.fontFamily, (v) => /CaskaydiaMono|Cascadia/.test(v));
+expect('note info background = #e8f0fa', L.noteInfo.backgroundColor, (v) => v === 'rgb(232, 240, 250)');
+expect('note info text = #2a5090', L.noteInfo.color, (v) => v === 'rgb(42, 80, 144)');
+expect('note info left border 4px', L.noteInfo.borderLeft, (v) => /4px/.test(v));
+expect('note info icon ::before content', L.noteInfoBefore.content, (v) => v && v !== 'none' && v !== 'normal');
+expect('h1 font-size 1.6rem = 25.6px', L.h1.fontSize, (v) => v === '25.6px');
+expect('h1 bottom border primary', L.h1.borderBottom, (v) => /2px/.test(v) && /107, 130, 186/.test(v));
+expect('h2 font-size 1.25rem = 20px', L.h2.fontSize, (v) => v === '20px');
+expect('blockquote background code-bg', L.quote.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
+expect('details radius 10px', L.details.borderRadius, (v) => v === '10px');
+expect('tab active color primary', L.tabActive.color, (v) => v === 'rgb(107, 130, 186)');
+expect('tab active bg primary-soft', L.tabActive.backgroundColor, (v) => v === 'rgb(231, 236, 246)');
+expect('link card display flex', L.linkCard.display, (v) => v === 'flex');
+expect('link card radius 10px', L.linkCard.borderRadius, (v) => v === '10px');
+expect('link card title bold 600', L.linkCardTitle.fontWeight, (v) => v === '600');
+expect('external link arrow ::after', L.externalAfter.content, (v) => /↗/.test(v));
+expect('table header bg primary-soft', L.th.backgroundColor, (v) => v === 'rgb(231, 236, 246)');
+expect('sizer card bg = surface #fbfbfd', L.sizer.backgroundColor, (v) => v === 'rgb(251, 251, 253)');
+expect('sizer radius 16px', L.sizer.borderRadius, (v) => v === '16px');
+expect('sizer has shadow', L.sizer.boxShadow, (v) => v && v !== 'none');
+expect('sizer padding clamp applied', L.sizer.padding, (v) => /44px/.test(v));
+expect('pre bg code-bg', L.pre.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
+expect('pre display flex with gutter', L.pre.display, (v) => v === 'flex');
+expect('code line displayed as block', L.codeLine.display, (v) => v === 'block');
+expect('token keyword color #706dc8', L.keyword.color, (v) => v === 'rgb(112, 109, 200)');
+expect('gutter text color tertiary', L.gutter.color, (v) => v === 'rgb(166, 165, 173)');
+
+// ── dark mode assertions ──────────────────────────────────────
+const D = dark.metrics;
+expect('dark paragraph color = #e4e3e8', D.p.color, (v) => v === 'rgb(228, 227, 232)');
+expect('dark sizer bg = #262838', D.sizer.backgroundColor, (v) => v === 'rgb(38, 40, 56)');
+expect('dark note info bg = #2f4160', D.noteInfo.backgroundColor, (v) => v === 'rgb(47, 65, 96)');
+expect('dark note info text = #9cbef0', D.noteInfo.color, (v) => v === 'rgb(156, 190, 240)');
+expect('dark inline code text = primary-dark #b8c6e8', D.inlineCode.color, (v) => v === 'rgb(184, 198, 232)');
+expect('dark keyword color #aca8e8', D.keyword.color, (v) => v === 'rgb(172, 168, 232)');
+expect('dark mark bg = #5a4835', D.mark.backgroundColor, (v) => v === 'rgb(90, 72, 53)');
+expect('dark strong color #90a4d6', D.strong.color, (v) => v === 'rgb(144, 164, 214)');
+expect('dark pre bg = #202336', D.pre.backgroundColor, (v) => v === 'rgb(32, 35, 54)');
+
+// ── LP assertions ─────────────────────────────────────────────
+const LP = L.lp;
+expect('LP header1 font-size 25.6px', LP.header1.fontSize, (v) => v === '25.6px');
+expect('LP header1 underline via ::after in primary colour', LP.header1After.backgroundColor, (v) => v === 'rgb(107, 130, 186)');
+expect('LP note line bg #e8f0fa', LP.noteLine.backgroundColor, (v) => v === 'rgb(232, 240, 250)');
+expect('LP note line left rail', LP.noteLine.borderLeft, (v) => /4px/.test(v));
+expect('LP note line keeps line-height 1.75', LP.noteLine.lineHeight, (v) => v === '29.6625px');
+expect('LP code begin hides counter marker', LP.codeBeginBefore, (v) => v && v.display === 'none');
+expect('LP code line ::before is counter', LP.codeLineBefore.content, (v) => /counter\(shion-ln\)/.test(v));
+expect('LP sizer card bg', LP.sizer.backgroundColor, (v) => v === 'rgb(251, 251, 253)');
+
+
+// ── Live Preview fidelity assertions ──────────────────────────
+expect('reading view hides Obsidian list-bullet (theme draws li::before)', L.readingBullet.display, (v) => v === 'none');
+expect('LP code block background matches theme code-bg', LP.codeLine.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
+expect('LP code block has theme border left', LP.codeLine.borderLeft, (v) => /1px/.test(v) && /229, 228, 239/.test(v));
+expect('LP code block begin has top border + radius', LP.codeBegin, (v) => /1px/.test(v.borderTop) && /10px/.test(v.borderRadius));
+expect('LP code block end has bottom border + radius', LP.codeEnd, (v) => /1px/.test(v.borderBottom) && /10px/.test(v.borderRadius));
+expect('LP code block font size ~14.4px', LP.codeLine.fontSize, (v) => Math.abs(parseFloat(v) - 14.4075) < 0.05);
+expect('LP code block line-height 1.7', LP.codeLine.lineHeight, (v) => Math.abs(parseFloat(v) / parseFloat(LP.codeLine.fontSize) - 1.7) < 0.02);
+expect('LP token keyword uses theme keyword', LP.tokenKeyword.color, (v) => v === 'rgb(112, 109, 200)');
+expect('LP token def uses theme function', LP.tokenDef.color, (v) => v === 'rgb(85, 117, 200)');
+expect('LP token string uses theme string', LP.tokenString.color, (v) => v === 'rgb(59, 140, 92)');
+expect('LP token number uses theme number', LP.tokenNumber.color, (v) => v === 'rgb(192, 96, 32)');
+expect('LP token type uses theme title color', LP.tokenType.color, (v) => v === 'rgb(176, 112, 32)');
+expect('LP token bool uses theme literal color', LP.tokenBool.color, (v) => v === 'rgb(32, 136, 160)');
+expect('LP token comment uses theme comment color', LP.tokenComment.color, (v) => v === 'rgb(142, 142, 152)');
+expect('LP token comment is italic', LP.tokenComment.fontStyle, (v) => v === 'italic');
+expect('LP token operator uses secondary text', LP.tokenOperator.color, (v) => v === 'rgb(121, 120, 130)');
+expect('LP list bullet is visible again', LP.listBullet.display, (v) => v !== 'none');
+expect('LP list bullet uses theme marker color', LP.listBulletAfter.backgroundColor, (v) => v === 'rgb(175, 198, 232)');
+expect('LP note first line shows variant icon', LP.noteFirstAfter.content, (v) => v && v !== 'none' && v !== 'normal');
+expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');
+expect('reading paragraph has no top margin', L.p.marginTop, (v) => v === '0px');
+expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.height, (v) => Math.abs(parseFloat(v) - 15.255) < 0.05);
+expect('LP hidden marker line collapses', LP.hiddenLine.height, (v) => Math.abs(parseFloat(v) - 5.9325) < 0.05);
+expect('LP quote first line has top padding + radius', LP.quoteFirst, (v) => v.paddingTop === '16px' && /10px/.test(v.borderRadius));
+expect('LP quote last line has bottom padding + radius', LP.quoteLast, (v) => v.paddingBottom === '16px' && /10px/.test(v.borderRadius));
+expect('LP quote shows opening glyph on first line', LP.quoteGlyph.content, (v) => v && v !== 'none' && v !== 'normal');
+
+
+expect('reading pre font-size = 0.85em of 16.95px', L.pre.fontSize, (v) => Math.abs(parseFloat(v) - 14.4075) < 0.05);
+expect('reading code inherits pre size (no double scaling)', L.readingCode.fontSize, (v) => v === L.pre.fontSize);
+expect('LP code block font-size equals reading code block font-size', LP.codeLine.fontSize, (v) => v === L.readingCode.fontSize);
+expect('LP code line-height equals reading code line-height', LP.codeLine.lineHeight, (v) => v === L.readingCode.lineHeight);
+expect('reading gutter matches code font-size', L.gutter.fontSize, (v) => v === L.readingCode.fontSize);
+
+const LY = L.layout;
+expect('reading sizer keeps card bottom padding (overrides inline padding-bottom)', LY.sizerPaddingBottom, (v) => v === '44px');
+expect('reading sizer has bottom margin spacer', LY.sizerMarginBottom, (v) => parseFloat(v) > 600);
+expect('reading preview keeps scroll-past-end space via margin', LY.previewScrollHeight, (v) => v > LY.previewClientHeight);
+expect('reading card height stops at content (much smaller than scroll height)', LY.sizerHeight, (v) => v < LY.previewScrollHeight - 600);
+expect('LP sizer no longer stretched to viewport height', LY.lpSizerMinHeight, (v) => v === '0px');
+expect('LP content padding-bottom cleared', LY.lpContentPaddingBottom, (v) => v === '0px');
+expect('LP scroller carries the scroll-past-end space', LY.lpScrollerPaddingBottom, (v) => parseFloat(v) > 600);
+expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2000);
+
+expect('nested table cell editor does NOT get the 50vh scroll padding', LP.lpCellScroller.paddingBottom, (v) => v === '0px');
+expect('LP editable table keeps display:table', LP.lpTable.display, (v) => v === 'table');
+expect('LP editable table cells keep theme padding', LP.lpTableCell, (v) => v.paddingTop === '8px' && v.paddingLeft === '16px');
+expect('main LP scroller still has the scroll-past-end space', LP.codeLine ? LY.lpScrollerPaddingBottom : '0px', (v) => parseFloat(v) > 600);
+
+expect('reading heading h1 top margin restored to 3rem', L.h1.marginTop, (v) => v === '48px');
+expect('reading heading h2 top margin restored to 3rem', L.h2.marginTop, (v) => v === '48px');
+expect('reading heading bottom margin stays 1rem', L.h1.marginBottom, (v) => v === '16px');
+expect('reading h1 underline padding preserved', L.h1.paddingBottom, (v) => v === '4px');
+const shots = [];
+shots.push(await screenshot('theme-light', 'reading'));
+shots.push(await screenshot('theme-dark', 'reading'));
+shots.push(await screenshot('theme-light', 'lp'));
+shots.push(await screenshot('theme-dark', 'lp'));
+console.log('Screenshots:', shots.join('  '));
+
+server.close();
+if (failed > 0) {
+  console.error(`\n${failed} visual assertion(s) failed.`);
+  process.exit(1);
+}
+console.log('\nAll visual/cascade assertions passed.');

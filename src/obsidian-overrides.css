@@ -1,0 +1,1241 @@
+/* ==========================================================================
+ * Shion Writer — Obsidian adaptation layer
+ *
+ * The theme layer (generated from hexo-theme-shion SCSS) styles the markdown
+ * elements under `.shion-doc`. This file bridges Obsidian's DOM (reading view,
+ * Live Preview, code blocks, variables) onto that layer and fills in the few
+ * pieces the theme does with browser/Hexo-specific DOM (code blocks, file
+ * shell, page background).
+ *
+ * `body.shion-plain` disables the whole blog look (toggle command).
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Variable mapping + document base
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .shion-doc {
+  /* Obsidian core variables */
+  --font-text: var(--font-reading);
+  --font-monospace: var(--font-code);
+  --font-text-size: var(--font-size-reading);
+  --line-height-normal: var(--line-height-reading);
+  --text-normal: var(--color-text);
+  --text-muted: var(--color-text-secondary);
+  --text-faint: var(--color-text-tertiary);
+  --text-accent: var(--color-primary);
+  --text-accent-hover: var(--color-primary-dark);
+  --interactive-accent: var(--color-primary);
+  --interactive-accent-hover: var(--color-primary-dark);
+  --background-primary: var(--color-surface);
+  --background-primary-alt: var(--color-bg);
+  --background-secondary: var(--color-bg-alt);
+  --background-modifier-border: var(--color-border);
+  --background-modifier-border-hover: var(--color-primary-light);
+  --background-modifier-hover: var(--color-primary-soft);
+  --text-selection: var(--color-primary-light);
+  --text-highlight-bg: var(--mark-bg);
+  --bold-color: var(--color-primary);
+  --italic-color: var(--color-text);
+  --link-color: var(--color-primary);
+  --link-color-hover: var(--color-primary-dark);
+  --link-external-color: var(--color-primary);
+  --link-external-color-hover: var(--color-primary-dark);
+  --list-marker-color: var(--color-primary-light);
+  --list-marker-color-hover: var(--color-primary);
+  --list-marker-color-collapsed: var(--color-primary);
+  --list-bullet-size: 0.36em;
+  --list-bullet-radius: 50%;
+  --list-bullet-border: none;
+  --list-bullet-transform: none;
+  --blockquote-border-color: var(--color-primary-light);
+  --blockquote-color: var(--color-text-secondary);
+  --blockquote-border-thickness: 4px;
+  --hr-color: var(--color-primary);
+  --table-border-color: var(--color-border);
+  --table-header-background: var(--color-primary-soft);
+  --table-header-color: var(--color-primary-dark);
+  --table-row-alt-background: var(--color-bg);
+  --table-row-background-hover: var(--color-primary-soft);
+
+  /* Heading variables (Live Preview reads these) */
+  --h1-size: 1.6rem;
+  --h2-size: 1.25rem;
+  --h3-size: 1.1rem;
+  --h4-size: 1rem;
+  --h5-size: 0.95rem;
+  --h6-size: 0.85rem;
+  --h1-weight: 700;
+  --h2-weight: 700;
+  --h3-weight: 600;
+  --h4-weight: 600;
+  --h5-weight: 500;
+  --h6-weight: 500;
+  --h1-color: var(--color-text);
+  --h2-color: var(--color-text);
+  --h3-color: var(--color-text);
+  --h4-color: var(--color-primary-dark);
+  --h5-color: var(--color-text-secondary);
+  --h6-color: var(--color-text-secondary);
+  --h1-line-height: 1.25;
+  --h2-line-height: 1.25;
+  --h3-line-height: 1.25;
+  --h4-line-height: 1.25;
+  --h5-line-height: 1.25;
+  --h6-line-height: 1.25;
+
+  /* Code variables */
+  --code-background: var(--color-code-bg);
+  --code-normal: var(--color-text);
+  --code-size: calc(var(--font-size-reading) * 0.85);
+  --code-radius: var(--radius-md);
+  --code-padding-x: var(--spacing-md);
+  --code-padding-y: var(--spacing-md);
+  --code-border-color: var(--color-border);
+  --code-border-width: 1px;
+  --code-white-space: pre;
+  --code-inline-background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --code-inline-border-color: transparent;
+  --code-inline-border-width: 0;
+  --code-inline-radius: 4px;
+  --code-inline-padding-x: 0.28em;
+  --code-inline-padding-y: 0.06em;
+  --code-keyword: var(--syntax-keyword);
+  --code-string: var(--syntax-string);
+  --code-number: var(--syntax-number);
+  --code-comment: var(--syntax-comment);
+  --code-function: var(--syntax-function);
+  --code-important: var(--syntax-regexp);
+  --code-operator: var(--color-text-secondary);
+  --code-property: var(--syntax-attr);
+  --code-punctuation: var(--color-text-secondary);
+  --code-tag: var(--syntax-keyword);
+  --code-value: var(--syntax-number);
+
+  /* Width: matches .post card (--content-max: 960px) */
+  --file-line-width: var(--content-max);
+  /* Card padding & the blank scroll area Obsidian keeps below the content
+   * (implemented via margin/padding on the scroll container, outside the card) */
+  --shion-card-padding: clamp(1rem, 4.5vw, 2.75rem);
+  --shion-bottom-spacer: 50vh;
+
+  font-family: var(--font-reading);
+  font-size: var(--font-size-reading);
+  line-height: var(--line-height-reading);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+body:not(.shion-plain) .shion-doc ::selection {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Reading view shell + post card
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .markdown-preview-view.shion-doc {
+  background: linear-gradient(
+    to bottom,
+    var(--color-primary-soft) 0%,
+    var(--color-bg-alt) 25%,
+    var(--color-bg) 70%
+  );
+  background-attachment: fixed;
+  padding: 2rem clamp(0.75rem, 3vw, 2rem);
+  overflow-y: auto;
+}
+
+body:not(.shion-plain) .shion-doc.markdown-preview-view .markdown-preview-sizer {
+  max-width: var(--content-max);
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--shion-card-padding);
+  /* Obsidian writes an inline padding-bottom = viewport/2 on the sizer to
+   * allow scrolling past the end; that made the card stretch with the blank
+   * space. Keep the card's own bottom padding and move the scroll space to a
+   * margin outside the card. */
+  padding-bottom: var(--shion-card-padding) !important;
+}
+
+body:not(.shion-plain) .markdown-reading-view > .markdown-preview-view.shion-doc .markdown-preview-sizer {
+  margin-bottom: var(--shion-bottom-spacer);
+}
+
+body:not(.shion-plain) .shion-doc .inline-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-4xl);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+/* Hide Obsidian's own bullet dots in the reading view only: the theme draws
+ * its own via li::before. Live Preview keeps Obsidian's .list-bullet spans
+ * (styled with the theme's marker colour/size via the variables above). */
+body:not(.shion-plain) .markdown-preview-view.shion-doc .list-bullet {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Live Preview / source shell + post card
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .markdown-source-view.shion-doc {
+  background: linear-gradient(
+    to bottom,
+    var(--color-primary-soft) 0%,
+    var(--color-bg-alt) 25%,
+    var(--color-bg) 70%
+  );
+  background-attachment: fixed;
+}
+
+/* NOTE: these selectors deliberately use the direct child chain
+ * `.markdown-source-view > .cm-editor > .cm-scroller > .cm-sizer > ...`.
+ * Obsidian creates nested CodeMirror editors inside tables (the cell editor
+ * on click). A descendant selector would also match those nested editors,
+ * applying the 50vh scroll-past-end padding inside a table cell and making
+ * the table expand massively on click. */
+body:not(.shion-plain) .shion-doc.markdown-source-view > .cm-editor > .cm-scroller,
+body:not(.shion-plain) .shion-doc.markdown-source-view > .cm-editor {
+  background: transparent;
+}
+
+body:not(.shion-plain)
+  .shion-doc.markdown-source-view
+  > .cm-editor
+  > .cm-scroller
+  > .cm-sizer {
+  max-width: var(--content-max);
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--shion-card-padding);
+  margin: 1.5rem auto 2.5rem;
+  /* Obsidian stretches the sizer to at least 100% height; without this the
+   * card would fill the viewport and the scroll-past-end area. */
+  min-height: 0;
+}
+
+/* Obsidian puts viewport/2 padding-bottom on .cm-content for scroll-past-end;
+ * clear it from the card and keep the scroll space on the scroller instead. */
+body:not(.shion-plain)
+  .shion-doc.markdown-source-view
+  > .cm-editor
+  > .cm-scroller
+  > .cm-sizer
+  > .cm-contentContainer
+  > .cm-content {
+  padding-bottom: 0 !important;
+}
+
+body:not(.shion-plain)
+  .view-content
+  > .markdown-source-view.shion-doc
+  > .cm-editor
+  > .cm-scroller {
+  padding-bottom: var(--shion-bottom-spacer);
+}
+
+body:not(.shion-plain)
+  .shion-doc.markdown-source-view
+  > .cm-editor
+  > .cm-scroller {
+  font-family: var(--font-reading);
+  line-height: var(--line-height-reading);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Base prose elements Obsidian needs explicitly
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .shion-doc a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc a:hover {
+  color: var(--color-primary-dark);
+}
+
+/* external link arrow in reading view (theme does this via target=_blank) */
+body:not(.shion-plain) .shion-doc.markdown-rendered a.external-link:not(.tag-link-card)::after {
+  content: ' \2197';
+  font-size: 0.75em;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+body:not(.shion-plain) .shion-doc.markdown-rendered a.external-link:not(.tag-link-card) {
+  padding-right: 0;
+  background-image: none;
+}
+
+body:not(.shion-plain) .shion-doc img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Reading view: Obsidian adds a top margin via --p-spacing; the theme only
+ * defines the bottom gap (0.9em), so reset the top margin to match the blog
+ * and the Live Preview paragraph gap. */
+body:not(.shion-plain) .shion-doc p {
+  margin-top: 0;
+}
+
+/* Obsidian's reading view wraps every markdown block in its own section div
+ * (`.markdown-preview-sizer > div.el-h1 > h1`), so the theme's article-content
+ * `h1:first-child { margin-top: 0 }` rule accidentally matched every heading
+ * and removed all heading top spacing. Restore the real 3rem heading top
+ * margin only for the reading-view section wrappers (headings inside
+ * notes/quotes/widgets keep their own first-child behaviour). */
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h1:first-child,
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h2:first-child,
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h3:first-child,
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h4:first-child,
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h5:first-child,
+body:not(.shion-plain)
+  .shion-doc.markdown-preview-view
+  .markdown-preview-sizer
+  > div
+  > h6:first-child {
+  margin-top: var(--spacing-2xl);
+}
+
+body:not(.shion-plain) .shion-doc hr {
+  margin: var(--spacing-xl) 0;
+  height: 3px;
+  background-image: linear-gradient(to right, var(--color-primary) 50%, transparent 0%);
+  background-size: 40px 3px;
+  background-repeat: repeat-x;
+  border: none;
+  opacity: 0.35;
+  filter: drop-shadow(0 0 2px var(--color-primary-light));
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Code blocks — reading view
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .shion-doc.markdown-rendered pre {
+  position: relative;
+  margin: var(--spacing-lg) 0;
+  padding: var(--spacing-md);
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-code);
+  font-size: 0.85em;
+  line-height: 1.7;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+body:not(.shion-plain) .shion-doc.markdown-rendered pre code {
+  display: block;
+  font-family: var(--font-code);
+  /* pre already applies the 0.85em scale — don't scale twice, otherwise
+   * reading-view code ends up 0.85 * 0.85 vs LP's single 0.85. */
+  font-size: 1em;
+  line-height: 1.7;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  color: var(--color-text);
+}
+
+/* line-number layout (injected by the plugin after Prism finishes) */
+body:not(.shion-plain) .shion-doc.markdown-rendered pre.shion-has-ln {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+body:not(.shion-plain) .shion-doc.markdown-rendered pre.shion-has-ln > code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--spacing-md);
+}
+
+body:not(.shion-plain) .shion-doc .shion-code-gutter {
+  flex: 0 0 auto;
+  user-select: none;
+  text-align: right;
+  white-space: pre;
+  padding: var(--spacing-md) var(--spacing-sm);
+  color: var(--color-text-tertiary);
+  border-right: 1px solid var(--color-border);
+  font-family: var(--font-code);
+  font-size: 1em;
+  line-height: 1.7;
+  background: transparent;
+}
+
+body:not(.shion-plain) .shion-doc .shion-code-line {
+  display: block;
+  min-height: 1.7em;
+}
+
+/* copy button, themed like .code-copy-btn */
+body:not(.shion-plain) .shion-doc.markdown-rendered pre > button.copy-code-button {
+  top: var(--spacing-sm);
+  inset-inline-end: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+}
+
+body:not(.shion-plain) .shion-doc.markdown-rendered pre > button.copy-code-button:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary-light);
+  background: var(--color-primary-soft);
+}
+
+/* Prism token mapping (reading view) */
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.keyword,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.atrule {
+  color: var(--syntax-keyword);
+  font-weight: 500;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.string,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.char,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.attr-value,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.url {
+  color: var(--syntax-string);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.comment,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.prolog,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.doctype,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.cdata {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.number {
+  color: var(--syntax-number);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.boolean,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.constant,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.symbol,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.literal {
+  color: var(--syntax-literal);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.function,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.function-variable,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.property-access {
+  color: var(--syntax-function);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.class-name,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.qualifier {
+  color: var(--syntax-title);
+  font-weight: 500;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.builtin {
+  color: var(--syntax-builtin);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.attr-name,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.property,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.label-name {
+  color: var(--syntax-attr);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.regex {
+  color: var(--syntax-regexp);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.operator,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.punctuation {
+  color: var(--color-text-secondary);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.tag,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.selector-tag {
+  color: var(--syntax-keyword);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.selector,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.selector-class,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.selector-id {
+  color: var(--syntax-selector);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.selector-pseudo {
+  color: var(--syntax-function);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.meta {
+  color: var(--syntax-meta);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.section {
+  color: var(--syntax-section);
+  font-weight: 700;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.variable,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.parameter,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.entity {
+  color: var(--color-text);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.namespace {
+  opacity: 0.7;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.link {
+  color: var(--syntax-string);
+  text-decoration: underline;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.italic {
+  font-style: italic;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.important,
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.bold {
+  color: var(--syntax-meta);
+  font-weight: 600;
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.deleted {
+  color: var(--syntax-deletion);
+  background: rgba(220, 38, 38, 0.08);
+}
+body:not(.shion-plain) .shion-doc.markdown-rendered .token.inserted {
+  color: var(--syntax-addition);
+  background: rgba(22, 163, 74, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Code blocks — Live Preview
+ * -------------------------------------------------------------------------- */
+
+/* Code block box — mirrors the reading view's pre (code-bg, border, radius,
+ * padding) independently of Obsidian's own background layer so LP never falls
+ * back to the Obsidian theme look. */
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock {
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+  line-height: 1.7;
+  color: var(--color-text);
+  background-color: var(--color-code-bg);
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding-left: var(--spacing-md);
+  padding-right: var(--spacing-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock-begin {
+  border-top: 1px solid var(--color-border);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  padding-top: var(--spacing-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock-end {
+  border-bottom: 1px solid var(--color-border);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  padding-bottom: var(--spacing-md);
+}
+
+/* Obsidian's own background divs (when present) are neutralised: the line
+ * rules above draw the box so both rendering paths look identical. */
+body:not(.shion-plain) .shion-doc div.HyperMD-codeblock-bg,
+body:not(.shion-plain) .shion-doc div.HyperMD-codeblock-begin-bg,
+body:not(.shion-plain) .shion-doc div.HyperMD-codeblock-end-bg {
+  background-color: transparent;
+  border-width: 0;
+  border-radius: 0;
+}
+
+/* Code block copy/language flair, themed like the reading-view copy button */
+body:not(.shion-plain) .shion-doc .code-block-flair {
+  top: var(--spacing-sm);
+  inset-inline-end: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock:hover .code-block-flair,
+body:not(.shion-plain) .shion-doc .code-block-flair:hover {
+  opacity: 1;
+}
+
+body:not(.shion-plain) .shion-doc .code-block-flair:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary-light);
+  background-color: var(--color-primary-soft);
+}
+
+/* CSS-counter line numbers in LP code blocks (mirrors the blog gutter) */
+body:not(.shion-plain):not(.shion-no-line-numbers)
+  .shion-doc.markdown-source-view
+  > .cm-editor
+  > .cm-scroller
+  > .cm-sizer
+  > .cm-contentContainer
+  > .cm-content {
+  counter-reset: shion-ln;
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers) .shion-doc .cm-line.HyperMD-codeblock {
+  counter-increment: shion-ln;
+  position: relative;
+  padding-left: 3.2em;
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers) .shion-doc .cm-line.HyperMD-codeblock-begin {
+  counter-reset: shion-ln -1;
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers) .shion-doc .cm-line.HyperMD-codeblock::before {
+  content: counter(shion-ln);
+  position: absolute;
+  left: 0;
+  width: 2.4em;
+  text-align: right;
+  color: var(--color-text-tertiary);
+  user-select: none;
+  pointer-events: none;
+  font-family: var(--font-code);
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers)
+  .shion-doc
+  .cm-line.HyperMD-codeblock-begin::before,
+body:not(.shion-plain):not(.shion-no-line-numbers)
+  .shion-doc
+  .cm-line.HyperMD-codeblock-end::before {
+  display: none;
+}
+
+/* Live Preview syntax token colours — match the theme's hljs palette.
+ * Obsidian's own stylesheet only maps a subset of `.cm-*` token classes, so
+ * tokens such as def/bool/atom/regexp/labelName otherwise inherit plain text. */
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock .cm-keyword,
+body:not(.shion-plain) .shion-doc .cm-keyword,
+body:not(.shion-plain) .shion-doc .cm-atrule {
+  color: var(--syntax-keyword);
+  font-weight: 500;
+}
+body:not(.shion-plain) .shion-doc .cm-string,
+body:not(.shion-plain) .shion-doc .cm-string-2,
+body:not(.shion-plain) .shion-doc .cm-string-3,
+body:not(.shion-plain) .shion-doc .cm-char,
+body:not(.shion-plain) .shion-doc .cm-escape {
+  color: var(--syntax-string);
+}
+body:not(.shion-plain) .shion-doc .cm-comment,
+body:not(.shion-plain) .shion-doc .cm-lineComment,
+body:not(.shion-plain) .shion-doc .cm-blockComment,
+body:not(.shion-plain) .shion-doc .cm-docComment {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+body:not(.shion-plain) .shion-doc .cm-number {
+  color: var(--syntax-number);
+}
+body:not(.shion-plain) .shion-doc .cm-bool,
+body:not(.shion-plain) .shion-doc .cm-atom,
+body:not(.shion-plain) .shion-doc .cm-literal,
+body:not(.shion-plain) .shion-doc .cm-constant {
+  color: var(--syntax-literal);
+}
+body:not(.shion-plain) .shion-doc .cm-def,
+body:not(.shion-plain) .shion-doc .cm-function,
+body:not(.shion-plain) .shion-doc .cm-callee,
+body:not(.shion-plain) .shion-doc .cm-property-access {
+  color: var(--syntax-function);
+}
+body:not(.shion-plain) .shion-doc .cm-type,
+body:not(.shion-plain) .shion-doc .cm-typeName,
+body:not(.shion-plain) .shion-doc .cm-class,
+body:not(.shion-plain) .shion-doc .cm-className,
+body:not(.shion-plain) .shion-doc .cm-qualifier {
+  color: var(--syntax-title);
+  font-weight: 500;
+}
+body:not(.shion-plain) .shion-doc .cm-builtin,
+body:not(.shion-plain) .shion-doc .cm-special,
+body:not(.shion-plain) .shion-doc .cm-built_in {
+  color: var(--syntax-builtin);
+}
+body:not(.shion-plain) .shion-doc .cm-property,
+body:not(.shion-plain) .shion-doc .cm-propertyName,
+body:not(.shion-plain) .shion-doc .cm-attribute,
+body:not(.shion-plain) .shion-doc .cm-attr,
+body:not(.shion-plain) .shion-doc .cm-attributeName,
+body:not(.shion-plain) .shion-doc .cm-labelName {
+  color: var(--syntax-attr);
+}
+body:not(.shion-plain) .shion-doc .cm-regexp,
+body:not(.shion-plain) .shion-doc .cm-regex {
+  color: var(--syntax-regexp);
+}
+body:not(.shion-plain) .shion-doc .cm-operator {
+  color: var(--color-text-secondary);
+}
+body:not(.shion-plain) .shion-doc .cm-punctuation,
+body:not(.shion-plain) .shion-doc .cm-punctuation-2,
+body:not(.shion-plain) .shion-doc .cm-bracket,
+body:not(.shion-plain) .shion-doc .cm-angle,
+body:not(.shion-plain) .shion-doc .cm-square {
+  color: var(--color-text-secondary);
+}
+body:not(.shion-plain) .shion-doc .cm-tag,
+body:not(.shion-plain) .shion-doc .cm-tagName,
+body:not(.shion-plain) .shion-doc .cm-angle-bracket {
+  color: var(--syntax-keyword);
+}
+body:not(.shion-plain) .shion-doc .cm-variable,
+body:not(.shion-plain) .shion-doc .cm-variable-2,
+body:not(.shion-plain) .shion-doc .cm-variable-3,
+body:not(.shion-plain) .shion-doc .cm-parameter {
+  color: var(--color-text);
+}
+body:not(.shion-plain) .shion-doc .cm-meta,
+body:not(.shion-plain) .shion-doc .cm-macro,
+body:not(.shion-plain) .shion-doc .cm-annotation,
+body:not(.shion-plain) .shion-doc .cm-important {
+  color: var(--syntax-meta);
+}
+body:not(.shion-plain) .shion-doc .cm-namespace {
+  color: var(--color-text-secondary);
+}
+body:not(.shion-plain) .shion-doc .cm-quote {
+  color: var(--syntax-comment);
+}
+body:not(.shion-plain) .shion-doc .cm-section {
+  color: var(--syntax-section);
+  font-weight: 700;
+}
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock .cm-link,
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock .cm-url {
+  color: var(--syntax-string);
+  text-decoration: underline;
+}
+body:not(.shion-plain) .shion-doc .cm-inserted {
+  color: var(--syntax-addition);
+  background: rgba(22, 163, 74, 0.08);
+}
+body:not(.shion-plain) .shion-doc .cm-deleted {
+  color: var(--syntax-deletion);
+  background: rgba(220, 38, 38, 0.08);
+}
+body:not(.shion-plain) .shion-doc .cm-invalid {
+  color: var(--note-danger-text);
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Live Preview inline markdown elements
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .shion-doc .cm-strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+body:not(.shion-plain) .shion-doc .cm-highlight {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+  padding: 0.1em 0.28em;
+  border-radius: 4px;
+}
+
+body:not(.shion-plain) .shion-doc .cm-strikethrough {
+  text-decoration: none;
+  background-image: linear-gradient(
+    to right,
+    var(--color-text-secondary),
+    var(--color-text-secondary)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: 0 50%;
+}
+
+body:not(.shion-plain) .shion-doc .cm-inline-code {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+  padding: 0.06em 0.28em;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border: none;
+  border-radius: 4px;
+  color: var(--color-primary-dark);
+}
+
+body:not(.shion-plain) .shion-doc .cm-strong .cm-inline-code,
+body:not(.shion-plain) .shion-doc .cm-em .cm-inline-code {
+  color: var(--color-primary-dark);
+  font-weight: 400;
+}
+
+body:not(.shion-plain) .shion-doc .cm-link,
+body:not(.shion-plain) .shion-doc .cm-hmd-internal-link,
+body:not(.shion-plain) .shion-doc .cm-url {
+  color: var(--color-primary);
+}
+
+body:not(.shion-plain) .shion-doc .cm-link,
+body:not(.shion-plain) .shion-doc .cm-hmd-internal-link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary-light);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+body:not(.shion-plain) .shion-doc .cm-formatting {
+  color: var(--color-text-tertiary);
+}
+
+/* Lists (Live Preview) */
+body:not(.shion-plain) .shion-doc .cm-formatting-list-ol,
+body:not(.shion-plain) .shion-doc .cm-formatting-list-ul {
+  color: var(--color-primary);
+  font-family: var(--font-code);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+body:not(.shion-plain) .shion-doc .list-number {
+  color: var(--color-primary);
+  font-family: var(--font-code);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line .list-bullet::after {
+  background-color: var(--list-marker-color);
+}
+
+/* Headings: mirror the theme's vertical rhythm (3rem above collapses with
+ * the preceding paragraph margin; 1rem below; h1/h2 underline 0.25rem below
+ * the text with the remaining gap under the underline). */
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-text);
+  position: relative;
+  padding-top: 2.0625rem;
+  padding-bottom: var(--spacing-md);
+}
+
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-1 {
+  font-size: 1.6rem;
+  border-bottom: none;
+  padding-bottom: calc(var(--spacing-md) + 2px + var(--spacing-xs));
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--spacing-md);
+  height: 2px;
+  background: var(--color-primary);
+  pointer-events: none;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-2 {
+  font-size: 1.25rem;
+  border-bottom: none;
+  padding-bottom: calc(var(--spacing-md) + 1px + var(--spacing-xs));
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--spacing-md);
+  height: 1px;
+  background: var(--color-primary-light);
+  pointer-events: none;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-5 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-header-6 {
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+body:not(.shion-plain) .shion-doc .cm-formatting-header {
+  font-family: var(--font-code);
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+
+/* Quotes (native `>` in LP; `{% blockquote %}` is handled by line classes) */
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote {
+  border-left: 4px solid var(--color-primary-light);
+  background: var(--color-code-bg);
+  color: var(--color-text-secondary);
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
+  padding-top: var(--spacing-md);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  position: relative;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first::before {
+  content: '\201C';
+  position: absolute;
+  top: -6px;
+  left: var(--spacing-xs);
+  font-size: 2.5rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--color-primary-light);
+  opacity: 0.4;
+  line-height: 1;
+  pointer-events: none;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-last {
+  padding-bottom: var(--spacing-md);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* Horizontal rule in Live Preview: theme dotted gradient (reading view uses
+ * the same .shion-doc hr rule); cancel Obsidian's margin inside its flex line. */
+body:not(.shion-plain) .shion-doc .cm-line .hr hr,
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-hr hr {
+  margin: 0;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-hr {
+  padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-lg);
+}
+
+body:not(.shion-plain) .shion-doc .cm-formatting-quote {
+  color: var(--color-primary-light);
+}
+
+/* Links / tags / footnotes */
+body:not(.shion-plain) .shion-doc .cm-hashtag {
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-full);
+  padding: 0 0.35em;
+}
+
+/* Tables in LP widget: Obsidian's editable table widget has its own layout
+ * (display:table + .table-wrapper scroll + drag handles). Neutralise the
+ * reading-view table layout (display:block / overflow / fit-content / margin)
+ * so editing a cell does not break the table layout, while keeping the theme
+ * colours, borders and cell padding. */
+body:not(.shion-plain) .shion-doc .cm-table-widget table {
+  display: table;
+  width: auto;
+  max-width: none;
+  overflow: visible;
+  margin: 0;
+  border-collapse: collapse;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+body:not(.shion-plain) .shion-doc .cm-table-widget .table-cell-wrapper {
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+/* --------------------------------------------------------------------------
+ * 8. Hexo tag components (reading view + LP widgets / line approximations)
+ * -------------------------------------------------------------------------- */
+
+/* Reading-view section wrapper: let tag components keep their blog margins */
+body:not(.shion-plain) .shion-doc .shion-tag-render {
+  display: flow-root;
+}
+
+/* Live Preview source display for tag components kept as raw text */
+body:not(.shion-plain) .shion-doc .shion-lp-tag-source {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.06em 0.28em;
+}
+
+/* Blank lines: match the reading view's paragraph gap (0.9em) instead of
+ * leaving full 1.75em empty lines, which caused big layout jumps when
+ * switching between editing and reading mode. */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-paragraph-gap {
+  line-height: 0.9em;
+  height: 0.9em;
+  min-height: 0;
+}
+
+/* Blank lines adjacent to a block widget: let the component's own margin
+ * provide the spacing (reading view has no extra blank line there). */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-widget-gap-line,
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-hidden-marker-line {
+  line-height: 0.35em;
+  height: 0.35em;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Live Preview inline widgets (image / link cards) */
+body:not(.shion-plain) .shion-doc .shion-lp-widget {
+  display: block;
+  width: 100%;
+  margin: var(--spacing-md) 0;
+}
+
+/* Block widgets render the exact reading-view component DOM; the component's
+ * own margin provides the vertical spacing. */
+body:not(.shion-plain) .shion-doc .shion-lp-block-widget {
+  margin: 0;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-widget .image-figure,
+body:not(.shion-plain) .shion-doc .shion-lp-widget .tag-link-card {
+  margin: 0;
+}
+
+/* Live Preview table preview widget (for tables glued to a paragraph line) */
+body:not(.shion-plain) .shion-doc .shion-lp-table-widget {
+  cursor: pointer;
+  padding: var(--spacing-sm) 0;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-table-widget table {
+  margin: 0;
+}
+
+/* Live Preview note blocks (line decoration approximation) */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note {
+  background: var(--shion-note-bg);
+  color: var(--shion-note-text);
+  border-left: 4px solid var(--shion-note-rail);
+  padding-left: var(--spacing-lg);
+  padding-right: 2.5rem;
+  position: relative;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-info {
+  --shion-note-bg: var(--note-info-bg);
+  --shion-note-text: var(--note-info-text);
+  --shion-note-rail: color-mix(in srgb, var(--note-info-border) 50%, transparent);
+  --shion-note-icon: '\2139';
+  --shion-note-icon-color: var(--note-info-border);
+}
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-warning {
+  --shion-note-bg: var(--note-warning-bg);
+  --shion-note-text: var(--note-warning-text);
+  --shion-note-rail: color-mix(in srgb, var(--note-warning-border) 50%, transparent);
+  --shion-note-icon: '\26A0';
+  --shion-note-icon-color: var(--note-warning-border);
+}
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-success {
+  --shion-note-bg: var(--note-success-bg);
+  --shion-note-text: var(--note-success-text);
+  --shion-note-rail: color-mix(in srgb, var(--note-success-border) 50%, transparent);
+  --shion-note-icon: '\2714';
+  --shion-note-icon-color: var(--note-success-border);
+}
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-danger {
+  --shion-note-bg: var(--note-danger-bg);
+  --shion-note-text: var(--note-danger-text);
+  --shion-note-rail: color-mix(in srgb, var(--note-danger-border) 50%, transparent);
+  --shion-note-icon: '\2716';
+  --shion-note-icon-color: var(--note-danger-border);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first {
+  padding-top: var(--spacing-md);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first::after {
+  content: var(--shion-note-icon);
+  position: absolute;
+  top: calc(var(--spacing-md) + 0.15em);
+  right: var(--spacing-md);
+  font-size: 1.2em;
+  opacity: 0.25;
+  color: var(--shion-note-icon-color);
+  line-height: 1;
+  pointer-events: none;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-last {
+  padding-bottom: var(--spacing-md);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* Live Preview details block approximation */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-details {
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-details-first {
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-details-last {
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* Live Preview tabs approximation (stacked panels with labels) */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-tabs {
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-tabs-first {
+  padding-top: var(--spacing-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-tabs-last {
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-tab-label {
+  display: inline-block;
+  padding: 0.35rem 0.9rem;
+  margin: 0.35rem 0 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-bottom: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+/* Live Preview blockquote tag approximation */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote {
+  border-left: 4px solid var(--color-primary-light);
+  background: var(--color-code-bg);
+  color: var(--color-text-secondary);
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote-first {
+  padding-top: var(--spacing-lg);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote-last {
+  padding-bottom: var(--spacing-md);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-blockquote-footer {
+  display: block;
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  font-style: normal;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-blockquote-footer cite {
+  font-style: italic;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-details-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  padding: var(--spacing-md) 0 0;
+  margin-bottom: calc(-1 * var(--spacing-md));
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-details-summary::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
