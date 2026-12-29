@@ -1,0 +1,10 @@
+{
+  "id": "shion-writer",
+  "name": "Shion Writer",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Render hexo-theme-shion tag plugins and writing styles in Obsidian without changing documents.",
+  "author": "Shionyori",
+  "authorUrl": "https://github.com/Shionyori",
+  "isDesktopOnly": false
+}
