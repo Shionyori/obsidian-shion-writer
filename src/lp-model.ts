@@ -1,0 +1,335 @@
+/**
+ * Pure computation of Live Preview decorations from raw markdown.
+ * Kept free of CodeMirror imports so it can be unit-tested in Node.
+ */
+import type { TagToken } from './parser.ts';
+import {
+  fencedLineNumbers,
+  findUnspacedTables,
+  lineIndex,
+  parseNoteVariant,
+  parseTags,
+} from './parser.ts';
+
+export type LPWidgetKind =
+  | 'image'
+  | 'linkCard'
+  | 'postLinkCard'
+  | 'block'
+  | 'table';
+
+export type LPItem =
+  | { kind: 'line'; from: number; className: string }
+  | { kind: 'mark'; from: number; to: number; className: string }
+  | { kind: 'hide'; from: number; to: number }
+  | {
+      kind: 'widget';
+      from: number;
+      to: number;
+      widget: LPWidgetKind;
+      token?: TagToken;
+      markdown?: string;
+    };
+
+export interface SelectionRange {
+  from: number;
+  to: number;
+}
+
+export interface LivePreviewModelOptions {
+  /** Render `{% note %}` blocks as styled boxes in Live Preview. */
+  renderNotes?: boolean;
+  /** Render tabs / details / blockquote components in Live Preview. */
+  renderBlocks?: boolean;
+  /** Render image / link card components in Live Preview. */
+  renderInline?: boolean;
+}
+
+const BLOCK_TYPES = new Set(['note', 'details', 'tabs', 'blockquote']);
+const TAB_COMMENT =
+  /^\s*<!--\s*tab(?:\s+("([^"]*)"|'([^']*)'|(.*?)))?\s*-->\s*$/;
+
+function overlaps(sel: SelectionRange, from: number, to: number): boolean {
+  if (sel.from === sel.to) return sel.from >= from && sel.from <= to;
+  return sel.from < to && sel.to > from;
+}
+
+function selectionTouches(selections: SelectionRange[], from: number, to: number): boolean {
+  return selections.some((s) => overlaps(s, from, to));
+}
+
+function lineOfOffset(starts: number[], offset: number): number {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
+interface AnalysisCache {
+  text: string;
+  tokens: TagToken[];
+  tables: ReturnType<typeof findUnspacedTables>;
+  fenced: Set<number>;
+  starts: number[];
+  lines: string[];
+}
+
+let cachedAnalysis: AnalysisCache | null = null;
+
+function analyze(text: string): AnalysisCache {
+  if (cachedAnalysis && cachedAnalysis.text === text) return cachedAnalysis;
+  const lines = text.split('\n');
+  const starts = lineIndex(text)!;
+  const cache: AnalysisCache = {
+    text,
+    tokens: parseTags(text),
+    tables: findUnspacedTables(text),
+    fenced: fencedLineNumbers(text),
+    starts,
+    lines,
+  };
+  if (text.length <= 512 * 1024) cachedAnalysis = cache;
+  return cache;
+}
+
+const tabCommentRegex = TAB_COMMENT;
+function isTabCommentLine(raw: string): boolean {
+  return tabCommentRegex.test(raw.trim());
+}
+
+/**
+ * Compute decorations for Live Preview.
+ *
+ * Visual parity with the reading view:
+ *  - `{% note %}` uses editable line-level boxes (markers hidden while the
+ *    cursor is away, revealed when the cursor is on the marker line).
+ *  - tabs / details / blockquote render as one block widget with the exact
+ *    reading-view DOM; moving the cursor inside the block reveals the raw
+ *    markdown source for editing.
+ *  - image / link cards render as inline widgets (enabled by default).
+ *  - blank lines are shrunk to the theme's paragraph gap, and hidden tag
+ *    marker lines are collapsed so switching modes does not jump the layout.
+ */
+export function computeLivePreviewItems(
+  text: string,
+  selections: SelectionRange[],
+  options: LivePreviewModelOptions = {},
+): LPItem[] {
+  const renderNotes = options.renderNotes !== false;
+  const renderBlocks = options.renderBlocks !== false;
+  const renderInline = options.renderInline !== false;
+
+  const { tokens, tables, fenced, starts, lines } = analyze(text);
+  const lineStart = (line: number): number => starts[line - 1] ?? 0;
+  const lineEndNoNewline = (line: number): number =>
+    line < starts.length ? starts[line] - 1 : text.length;
+  const lineOf = (offset: number): number => lineOfOffset(starts, offset);
+
+  const items: LPItem[] = [];
+  const lineClasses = new Map<number, string[]>();
+  const addLineClass = (line0: number, cls: string): void => {
+    const list = lineClasses.get(line0);
+    if (list) {
+      if (!list.includes(cls)) list.push(cls);
+    } else {
+      lineClasses.set(line0, [cls]);
+    }
+  };
+  const markSource = (from: number, to: number): void => {
+    if (to > from && !selectionTouches(selections, from, to)) {
+      items.push({ kind: 'mark', from, to, className: 'shion-lp-tag-source' });
+    }
+  };
+  const markTabComments = (openLine: number, closeLine: number): void => {
+    for (let line = openLine + 1; line < closeLine; line++) {
+      const raw = text.slice(lineStart(line), lineEndNoNewline(line));
+      if (!isTabCommentLine(raw)) continue;
+      const lead = raw.length - raw.trimStart().length;
+      markSource(lineStart(line) + lead, lineEndNoNewline(line));
+    }
+  };
+
+  // Ranges replaced by block-level widgets (widgets, glued tables). Used to
+  // avoid decorating lines hidden inside a widget.
+  const replacedRanges: [number, number][] = [];
+  const inReplacedRange = (offset: number): boolean =>
+    replacedRanges.some(([from, to]) => offset >= from && offset <= to);
+
+  // ── glued tables (Obsidian parser does not recognise them) ───────────
+  for (const table of tables) {
+    if (selectionTouches(selections, table.from, table.to)) continue;
+    items.push({
+      kind: 'widget',
+      from: table.from,
+      to: table.to,
+      widget: 'table',
+      markdown: table.markdown,
+    });
+    replacedRanges.push([table.from, table.to]);
+  }
+
+  // ── tags ────────────────────────────────────────────────────────────
+  for (const token of tokens) {
+    if (!BLOCK_TYPES.has(token.type)) {
+      if (!renderInline) {
+        markSource(token.start, token.end);
+        continue;
+      }
+      if (selectionTouches(selections, token.start, token.end)) continue;
+      items.push({
+        kind: 'widget',
+        from: token.start,
+        to: token.end,
+        widget: token.type as LPWidgetKind,
+        token,
+      });
+      continue;
+    }
+
+    const openStart = token.openStart!;
+    const openEnd = token.openEnd!;
+    const closeStart = token.closeStart!;
+    const closeEnd = token.closeEnd!;
+    const openLine = lineOf(openStart);
+    const closeLine = lineOf(closeStart);
+    const openMarkerRaw = text.slice(openStart, openEnd).trim();
+    const closeMarkerRaw = text.slice(closeStart, closeEnd).trim();
+    const openLineSlice = () => text.slice(lineStart(openLine), lineEndNoNewline(openLine));
+    const closeLineSlice = () => text.slice(lineStart(closeLine), lineEndNoNewline(closeLine));
+    const openWholeLine = openLineSlice().trim() === openMarkerRaw;
+    const closeWholeLine = closeLineSlice().trim() === closeMarkerRaw;
+
+    const showRendered = token.type === 'note' ? renderNotes : renderBlocks;
+
+    if (!showRendered) {
+      // Source display: keep markers as editable text and only style them.
+      markSource(openStart, openEnd);
+      markSource(closeStart, closeEnd);
+      if (token.type === 'tabs') markTabComments(openLine, closeLine);
+      continue;
+    }
+
+    if (token.type !== 'note') {
+      // Whole-block widget matching the reading view DOM.
+      if (!openWholeLine || !closeWholeLine) {
+        markSource(openStart, openEnd);
+        markSource(closeStart, closeEnd);
+        continue;
+      }
+      const blockFrom = lineStart(openLine);
+      const blockTo = lineEndNoNewline(closeLine);
+      if (selectionTouches(selections, blockFrom, blockTo)) {
+        // Editing this block: show its raw markdown, tint the marker lines.
+        markSource(openStart, openEnd);
+        markSource(closeStart, closeEnd);
+        if (token.type === 'tabs') markTabComments(openLine, closeLine);
+        continue;
+      }
+      items.push({
+        kind: 'widget',
+        from: blockFrom,
+        to: blockTo,
+        widget: 'block',
+        token,
+      });
+      replacedRanges.push([blockFrom, blockTo]);
+      continue;
+    }
+
+    // ── note: editable line-level box approximation ───────────────────
+    if (openWholeLine) {
+      const from = lineStart(openLine);
+      const to = lineEndNoNewline(openLine);
+      if (!selectionTouches(selections, from, to) && to > from) {
+        items.push({ kind: 'hide', from, to });
+        addLineClass(openLine - 1, 'shion-lp-hidden-marker-line');
+      }
+    } else {
+      markSource(openStart, openEnd);
+    }
+
+    if (closeWholeLine) {
+      const from = lineStart(closeLine);
+      const to = lineEndNoNewline(closeLine);
+      if (!selectionTouches(selections, from, to) && to > from) {
+        items.push({ kind: 'hide', from, to });
+        addLineClass(closeLine - 1, 'shion-lp-hidden-marker-line');
+      }
+    } else {
+      markSource(closeStart, closeEnd);
+    }
+
+    if (!openWholeLine || !closeWholeLine) continue;
+    const firstContentLine = openLine + 1;
+    const lastContentLine = closeLine - 1;
+    if (lastContentLine < firstContentLine) continue;
+
+    const variant = parseNoteVariant(token.argsTokens);
+    const allContentLines: number[] = [];
+    for (let line = firstContentLine; line <= lastContentLine; line++) {
+      allContentLines.push(line);
+    }
+    const firstStyled = allContentLines[0];
+    const lastStyled = allContentLines[allContentLines.length - 1];
+    for (const line of allContentLines) {
+      const classes = ['shion-lp', 'shion-lp-note', `shion-lp-note-${variant}`];
+      if (line === firstStyled) classes.push('shion-lp-note-first');
+      if (line === lastStyled) classes.push('shion-lp-note-last');
+      addLineClass(line - 1, classes.join(' '));
+    }
+  }
+
+  // ── blank lines & native blockquotes ────────────────────────────────
+  const lineIsQuote = (index: number): boolean => {
+    if (fenced.has(index + 1)) return false;
+    return /^\s{0,3}>/.test(lines[index] ?? '');
+  };
+  const replacedLineSpan = (fromOffset: number, toOffset: number): [number, number] => [
+    lineOf(fromOffset),
+    lineOf(Math.max(fromOffset, toOffset - 1)),
+  ];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const from = starts[i];
+    const to = i < starts.length - 1 ? starts[i + 1] - 1 : text.length;
+
+    if (line.trim() === '') {
+      if (i === lines.length - 1) continue; // trailing empty line at EOF
+      if (fenced.has(i + 1)) continue;
+      if (inReplacedRange(from)) continue;
+      if (selectionTouches(selections, from, to)) continue;
+      const adjacentWidget = replacedRanges.some(([wf, wt]) => {
+        const [startLine, endLine] = replacedLineSpan(wf, wt);
+        return endLine === i || startLine === i + 2;
+      });
+      addLineClass(i, adjacentWidget ? 'shion-lp-widget-gap-line' : 'shion-lp-paragraph-gap');
+      continue;
+    }
+
+    if (lineIsQuote(i) && !inReplacedRange(from)) {
+      const prevQuote = i > 0 && lineIsQuote(i - 1);
+      const nextQuote = i + 1 < lines.length && lineIsQuote(i + 1);
+      if (!prevQuote || !nextQuote) {
+        const classes: string[] = [];
+        if (!prevQuote) classes.push('shion-lp-quote-first');
+        if (!nextQuote) classes.push('shion-lp-quote-last');
+        addLineClass(i, classes.join(' '));
+      }
+    }
+  }
+
+  for (const [line0, classes] of lineClasses) {
+    items.push({
+      kind: 'line',
+      from: starts[line0] ?? 0,
+      className: classes.join(' '),
+    });
+  }
+
+  return items.sort((a, b) => a.from - b.from);
+}
