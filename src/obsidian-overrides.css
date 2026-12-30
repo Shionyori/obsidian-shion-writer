@@ -1387,9 +1387,11 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-danger {
   --shion-note-icon-color: var(--note-danger-border);
 }
 
+/* Live Preview note boxes mirror the reading-view .note card: full 10px
+ * rounded corners on all four corners (including the 4px left rail). */
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first {
   padding-top: var(--spacing-md);
-  border-top-left-radius: 2px;
+  border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
 }
 
@@ -1407,7 +1409,7 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first::after {
 
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-last {
   padding-bottom: var(--spacing-md);
-  border-bottom-left-radius: 2px;
+  border-bottom-left-radius: var(--radius-md);
   border-bottom-right-radius: var(--radius-md);
 }
 
@@ -1463,7 +1465,7 @@ body:not(.shion-plain)
 body:not(.shion-plain)
   .shion-doc
   .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-first {
-  border-top-left-radius: 2px;
+  border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
   padding-top: var(--spacing-md);
 }
@@ -1471,7 +1473,7 @@ body:not(.shion-plain)
 body:not(.shion-plain)
   .shion-doc
   .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-last {
-  border-bottom-left-radius: 2px;
+  border-bottom-left-radius: var(--radius-md);
   border-bottom-right-radius: var(--radius-md);
   padding-bottom: var(--spacing-md);
 }
