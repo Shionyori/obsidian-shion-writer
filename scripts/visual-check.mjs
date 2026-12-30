@@ -245,6 +245,7 @@ const map = {
   externalAfter: ['#external', '::after'], quote: ['#quote'],
   noteInfo: ['#note-info'], noteWarning: ['#note-warning'],
   noteInfoBefore: ['#note-info', '::before'],
+  quoteBefore: ['#quote', '::before'],
   details: ['#details'], summary: ['#summary'],
   tabs: ['#tabs'], tabActive: ['#tab-active'], tabInactive: ['#tab-inactive'],
   linkCard: ['#link-card'], linkCardTitle: ['#link-card-title'],
@@ -262,7 +263,7 @@ const lpp = (sel, pseudo) => {
   if (!el) return null;
   const s = getComputedStyle(el, pseudo || null);
   const r = {};
-  for (const k of ['fontSize','lineHeight','fontFamily','backgroundColor','paddingTop','paddingBottom','paddingLeft','paddingRight','borderLeft','borderBottom','fontWeight','position','width','color','display','content']) r[k] = s[k];
+  for (const k of ['fontSize','lineHeight','fontFamily','backgroundColor','paddingTop','paddingBottom','paddingLeft','paddingRight','borderLeft','borderBottom','fontWeight','position','width','color','display','content','borderRadius']) r[k] = s[k];
   return r;
 };
 out.lp = {
@@ -555,6 +556,15 @@ expect('properties values inherit reading font colour', L.metadataProperty, (v) 
 expect('properties pills use theme primary-soft', L.metadataPill.backgroundColor, (v) => v === 'rgb(231, 236, 246)');
 expect('properties pills use theme primary-dark text', L.metadataPill.color, (v) => v === 'rgb(59, 75, 110)');
 expect('properties add button uses secondary text colour', L.metadataAdd.color, (v) => v === 'rgb(121, 120, 130)');
+
+// ── left-rail geometry for blockquotes / notes ────────────────
+expect('reading blockquote keeps straight left rail (2px left corners, rounded right)', L.quote.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
+expect('reading note box keeps straight left rail', L.noteInfo.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
+expect('reading blockquote quote glyph is a top-right watermark', L.quoteBefore, (v) => v && v.right === '16px' && v.top === '8px' && parseFloat(v.left) > 100);
+expect('LP quote first line keeps straight left rail', LP.quoteFirst.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
+expect('LP quote last line keeps rounded right corners only', LP.quoteLast.borderRadius, (v) => /2px/.test(v) && /10px/.test(v));
+expect('LP quote glyph moved to top-right watermark', LP.quoteGlyph, (v) => v && v.right === '16px' && v.top === '8px');
+expect('LP note first line keeps straight left rail', LP.noteLine.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
 expect('LP properties container stays inside card width', LP.sizer && L.metadata, (v) => Boolean(v));
 const shots = [];
 shots.push(await screenshot('theme-light', 'reading'));

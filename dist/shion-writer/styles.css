@@ -2957,6 +2957,25 @@ body:not(.shion-plain)
   margin-top: var(--spacing-2xl);
 }
 
+/* Block boxes with a 4px left rail (native blockquotes, {% note %},
+ * {% blockquote %}): keep the rail straight instead of bending it around
+ * the rounded corners (which looked like a bracket "(" in Live Preview),
+ * and move the decorative opening quote inside the box as a subtle
+ * top-right watermark so it no longer hangs over the rail. */
+body:not(.shion-plain) .shion-doc blockquote,
+body:not(.shion-plain) .shion-doc .note {
+  border-top-left-radius: 2px;
+  border-bottom-left-radius: 2px;
+}
+
+body:not(.shion-plain) .shion-doc blockquote::before {
+  top: var(--spacing-sm);
+  left: auto;
+  right: var(--spacing-md);
+  font-size: 1.6rem;
+  opacity: 0.22;
+}
+
 body:not(.shion-plain) .shion-doc hr {
   margin: var(--spacing-xl) 0;
   height: 3px;
@@ -3557,7 +3576,7 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote {
 
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
   padding-top: var(--spacing-md);
-  border-top-left-radius: var(--radius-md);
+  border-top-left-radius: 2px;
   border-top-right-radius: var(--radius-md);
   position: relative;
 }
@@ -3565,19 +3584,19 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first::before {
   content: '\201C';
   position: absolute;
-  top: -6px;
-  left: var(--spacing-xs);
-  font-size: 2.5rem;
+  top: var(--spacing-sm);
+  right: var(--spacing-md);
+  font-size: 1.6rem;
   font-family: Georgia, 'Times New Roman', serif;
   color: var(--color-primary-light);
-  opacity: 0.4;
+  opacity: 0.22;
   line-height: 1;
   pointer-events: none;
 }
 
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-last {
   padding-bottom: var(--spacing-md);
-  border-bottom-left-radius: var(--radius-md);
+  border-bottom-left-radius: 2px;
   border-bottom-right-radius: var(--radius-md);
 }
 
@@ -3732,7 +3751,7 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-danger {
 
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first {
   padding-top: var(--spacing-md);
-  border-top-left-radius: var(--radius-md);
+  border-top-left-radius: 2px;
   border-top-right-radius: var(--radius-md);
 }
 
@@ -3750,7 +3769,7 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-first::after {
 
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-last {
   padding-bottom: var(--spacing-md);
-  border-bottom-left-radius: var(--radius-md);
+  border-bottom-left-radius: 2px;
   border-bottom-right-radius: var(--radius-md);
 }
 
@@ -3806,7 +3825,7 @@ body:not(.shion-plain)
 body:not(.shion-plain)
   .shion-doc
   .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-first {
-  border-top-left-radius: var(--radius-md);
+  border-top-left-radius: 2px;
   border-top-right-radius: var(--radius-md);
   padding-top: calc(var(--spacing-md) + var(--spacing-sm));
 }
@@ -3814,7 +3833,7 @@ body:not(.shion-plain)
 body:not(.shion-plain)
   .shion-doc
   .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-last {
-  border-bottom-left-radius: var(--radius-md);
+  border-bottom-left-radius: 2px;
   border-bottom-right-radius: var(--radius-md);
   padding-bottom: calc(var(--spacing-md) + var(--spacing-sm));
 }
@@ -3884,13 +3903,13 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote {
 
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote-first {
   padding-top: var(--spacing-lg);
-  border-top-left-radius: var(--radius-md);
+  border-top-left-radius: 2px;
   border-top-right-radius: var(--radius-md);
 }
 
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-blockquote-last {
   padding-bottom: var(--spacing-md);
-  border-bottom-left-radius: var(--radius-md);
+  border-bottom-left-radius: 2px;
   border-bottom-right-radius: var(--radius-md);
 }
 
