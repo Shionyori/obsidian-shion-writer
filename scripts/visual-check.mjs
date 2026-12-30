@@ -198,6 +198,9 @@ const LP_HTML = `
       <div class="cm-line"><span>普通正文段落，<span class="cm-strong">加粗</span>、<span class="cm-highlight">高亮</span>、<span class="cm-inline-code">code</span>。</span></div>
       <div class="cm-line HyperMD-list-line"><span class="list-bullet" id="lp-bullet"></span><span>列表项一</span></div>
       <div class="cm-line shion-lp shion-lp-note shion-lp-note-info shion-lp-note-first"><span>第一行提示内容</span></div>
+      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-begin shion-lp shion-lp-note shion-lp-note-info shion-lp-note-code shion-lp-note-code-first" id="lp-note-code-begin"><span class="code-block-flair">cpp</span></div>
+      <div class="cm-line HyperMD-codeblock shion-lp shion-lp-note shion-lp-note-info shion-lp-note-code" id="lp-note-code-line"><span>int x = 1;</span></div>
+      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-end shion-lp shion-lp-note shion-lp-note-info shion-lp-note-code shion-lp-note-code-last" id="lp-note-code-end"></div>
       <div class="cm-line shion-lp shion-lp-note shion-lp-note-info shion-lp-note-last"><span>第二行提示内容</span></div>
       <div class="cm-line HyperMD-codeblock HyperMD-codeblock-begin"><span class="cm-formatting">&#96;&#96;&#96;</span><span>js</span></div>
       <div class="cm-line HyperMD-codeblock"><span class="cm-keyword">const</span> <span class="cm-def">x</span> <span class="cm-operator">=</span> <span class="cm-number">1</span>;</div>
@@ -230,7 +233,7 @@ const cs = (sel, pseudo) => {
   const el = document.querySelector(sel);
   if (!el) return null;
   const s = getComputedStyle(el, pseudo || null);
-  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace'];
+  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right'];
   const r = {};
   for (const k of pick) r[k] = s[k];
   return r;
@@ -266,11 +269,11 @@ out.lp = {
   sizer: lpp('#lp .cm-sizer'),
   header1: lpp('#lp .HyperMD-header-1'),
   noteLine: lpp('#lp .shion-lp-note'),
-  codeBeginBefore: lpp('#lp .HyperMD-codeblock-begin', '::before'),
-  codeLineBefore: lpp('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin)', '::before'),
-  codeBegin: cs('#lp .HyperMD-codeblock-begin'),
-  codeLine: cs('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin):not(.HyperMD-codeblock-end)'),
-  codeEnd: cs('#lp .HyperMD-codeblock-end'),
+  codeBeginBefore: lpp('#lp .HyperMD-codeblock-begin:not(.shion-lp-note)', '::before'),
+  codeLineBefore: lpp('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin):not(.shion-lp-note)', '::before'),
+  codeBegin: cs('#lp .HyperMD-codeblock-begin:not(.shion-lp-note)'),
+  codeLine: cs('#lp .HyperMD-codeblock:not(.HyperMD-codeblock-begin):not(.HyperMD-codeblock-end):not(.shion-lp-note)'),
+  codeEnd: cs('#lp .HyperMD-codeblock-end:not(.shion-lp-note)'),
   tokenKeyword: cs('#lp .cm-keyword'),
   tokenDef: cs('#lp .cm-def'),
   tokenString: cs('#lp .cm-string'),
@@ -282,6 +285,10 @@ out.lp = {
   listBullet: cs('#lp .list-bullet'),
   listBulletAfter: cs('#lp .list-bullet', '::after'),
   noteFirstAfter: cs('#lp .shion-lp-note-first', '::after'),
+  noteCodeLine: cs('#lp-note-code-line'),
+  noteCodeBefore: cs('#lp-note-code-line', '::before'),
+  noteCodeBegin: cs('#lp-note-code-begin'),
+  noteCodeEnd: cs('#lp-note-code-end'),
   gapLine: cs('#lp .shion-lp-paragraph-gap'),
   hiddenLine: cs('#lp .shion-lp-hidden-marker-line'),
   header1After: cs('#lp .HyperMD-header-1', '::after'),
@@ -498,6 +505,12 @@ expect('LP token operator uses secondary text', LP.tokenOperator.color, (v) => v
 expect('LP list bullet is visible again', LP.listBullet.display, (v) => v !== 'none');
 expect('LP list bullet uses theme marker color', LP.listBulletAfter.backgroundColor, (v) => v === 'rgb(175, 198, 232)');
 expect('LP note first line shows variant icon', LP.noteFirstAfter.content, (v) => v && v !== 'none' && v !== 'normal');
+expect('LP note code band uses theme code-bg', LP.noteCodeLine.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
+expect('LP note code band keeps note left rail', LP.noteCodeLine.borderLeft, (v) => /4px solid/.test(v) && /(0\.356863|91, 142, 216)/.test(v));
+expect('LP note code band pads line numbers inside the note', LP.noteCodeLine.paddingLeft, (v) => parseFloat(v) > 50 && parseFloat(v) < 60);
+expect('LP note code line number starts at note text edge', LP.noteCodeBefore.left, (v) => v === '24px');
+expect('LP note code first line gets band top border + inner padding', LP.noteCodeBegin, (v) => /1px solid/.test(v.borderTop) && v.paddingTop === '8px' && v.borderRadius === '0px');
+expect('LP note code last line gets band bottom border + inner padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '8px' && v.borderRadius === '0px');
 expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');
 expect('reading paragraph has no top margin', L.p.marginTop, (v) => v === '0px');
 expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.height, (v) => Math.abs(parseFloat(v) - 15.255) < 0.05);

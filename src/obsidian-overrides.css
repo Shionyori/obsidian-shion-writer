@@ -1385,6 +1385,71 @@ body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note-last {
   border-bottom-right-radius: var(--radius-md);
 }
 
+/* Live Preview note boxes containing a fenced code block: Obsidian renders
+ * those rows as `.cm-line.HyperMD-codeblock` and our code-block rules would
+ * otherwise add their own borders/radius and shove the line-number gutter
+ * over the note's left rail. Keep the note's outer box (background + rail)
+ * continuous and draw the code as a code-tinted band inside it, with the
+ * line-number gutter aligned to the note's text edge. */
+body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note.shion-lp-note-code {
+  background: var(--color-code-bg);
+  color: var(--color-text);
+  border-left: 4px solid var(--shion-note-rail);
+  border-right: 0;
+  border-top: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  padding-left: var(--spacing-lg);
+  padding-right: var(--spacing-lg);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code {
+  padding-left: calc(var(--spacing-lg) + 2.1em);
+}
+
+body:not(.shion-plain):not(.shion-no-line-numbers)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code::before {
+  left: var(--spacing-lg);
+  width: 1.7em;
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-code-first {
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-code-last {
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* note whose first / last content line is the code band: keep the note box's
+ * outer radius and vertical padding */
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-first {
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  padding-top: calc(var(--spacing-md) + var(--spacing-sm));
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.shion-lp-note.shion-lp-note-code.shion-lp-note-last {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  padding-bottom: calc(var(--spacing-md) + var(--spacing-sm));
+}
+
 /* Live Preview details block approximation */
 body:not(.shion-plain) .shion-doc .cm-line.shion-lp-details {
   border-left: 1px solid var(--color-border);

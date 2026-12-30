@@ -275,12 +275,23 @@ export function computeLivePreviewItems(
     }
     const firstStyled = allContentLines[0];
     const lastStyled = allContentLines[allContentLines.length - 1];
-    for (const line of allContentLines) {
+    allContentLines.forEach((line, index) => {
       const classes = ['shion-lp', 'shion-lp-note', `shion-lp-note-${variant}`];
       if (line === firstStyled) classes.push('shion-lp-note-first');
       if (line === lastStyled) classes.push('shion-lp-note-last');
+      if (fenced.has(line)) {
+        // Fenced code inside the note: style it as a code band inside the
+        // note box instead of letting Obsidian's code-block line rules
+        // (borders, radius, line-number gutter) break the note's left rail.
+        classes.push('shion-lp-note-code');
+        const prevFenced = index > 0 && fenced.has(allContentLines[index - 1]);
+        const nextFenced =
+          index < allContentLines.length - 1 && fenced.has(allContentLines[index + 1]);
+        if (!prevFenced) classes.push('shion-lp-note-code-first');
+        if (!nextFenced) classes.push('shion-lp-note-code-last');
+      }
       addLineClass(line - 1, classes.join(' '));
-    }
+    });
   }
 
   // ── blank lines & native blockquotes ────────────────────────────────

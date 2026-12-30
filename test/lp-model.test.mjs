@@ -157,6 +157,44 @@ test('Live Preview note line classes include variant and first/last boundaries',
   assert.equal(collapsed.length, 2);
 });
 
+test('Live Preview note code blocks are marked as a code band inside the note box', () => {
+  const text = [
+    '前文',
+    '',
+    '{% note info %}',
+    '说明文字',
+    '```cpp',
+    'int main() {',
+    '',
+    '    return 0;',
+    '}',
+    '```',
+    '结尾文字',
+    '{% endnote %}',
+  ].join('\n');
+  const items = computeLivePreviewItems(text, [{ from: 0, to: 0 }]);
+  const lines = items.filter((i) => i.kind === 'line');
+  const lineAt = (ln) => {
+    const start = text.split('\n').slice(0, ln - 1).join('\n').length + (ln > 1 ? 1 : 0);
+    return lines.find((l) => l.from === start);
+  };
+  // text lines are ordinary note lines
+  assert.match(lineAt(4).className, /shion-lp-note-info/);
+  assert.doesNotMatch(lineAt(4).className, /shion-lp-note-code/);
+  assert.match(lineAt(11).className, /shion-lp-note-last/);
+  // fenced code lines (including blank line inside the fence) become the code band
+  assert.match(lineAt(5).className, /shion-lp-note-code/);
+  assert.match(lineAt(5).className, /shion-lp-note-code-first/);
+  assert.doesNotMatch(lineAt(5).className, /shion-lp-note-code-last/);
+  assert.match(lineAt(6).className, /shion-lp-note-code/);
+  assert.doesNotMatch(lineAt(6).className, /shion-lp-note-code-first/);
+  assert.match(lineAt(7).className, /shion-lp-note-code/);
+  assert.match(lineAt(9).className, /shion-lp-note-code/);
+  assert.match(lineAt(10).className, /shion-lp-note-code-last/);
+  // code lines must not get paragraph-gap blank-line styling
+  assert.doesNotMatch(lineAt(7).className, /shion-lp-paragraph-gap/);
+});
+
 test('Live Preview renders details/tabs/blockquote as block widgets and reveals source inside', () => {
   const text = [
     '{% details "标题" %}',
