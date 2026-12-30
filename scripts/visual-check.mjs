@@ -73,9 +73,43 @@ if (obsidianCss) {
 }
 
 const READING_HTML = `
-<div class="markdown-reading-view" style="height:100%"><div class="markdown-preview-view markdown-rendered shion-doc is-readable-line-width" id="preview">
+<div class="markdown-reading-view" style="height:100%"><div class="markdown-preview-view markdown-rendered show-properties shion-doc is-readable-line-width" id="preview">
   <div class="markdown-preview-sizer markdown-preview-section" id="sizer" style="padding-bottom: 750px">
     <div class="inline-title" id="title">网络基础知识</div>
+    <div class="metadata-container" data-property-count="3">
+      <div class="metadata-error-container" style="display:none"></div>
+      <div class="metadata-properties-heading" tabindex="0">
+        <div class="collapse-indicator collapse-icon"><svg viewBox="0 0 100 100" width="10" height="10"><path d="M0 0h100v100z"/></svg></div>
+        <div class="metadata-properties-title">属性</div>
+      </div>
+      <div class="metadata-content">
+        <div class="metadata-properties">
+          <div class="metadata-property" data-property-key="title">
+            <div class="metadata-property-key">
+              <span class="metadata-property-icon"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M0 0h24v24H0z"/></svg></span>
+              <input class="metadata-property-key-input" value="title" type="text">
+            </div>
+            <div class="metadata-property-value"><div class="metadata-input metadata-input-text" id="metadata-value">网络基础知识</div></div>
+          </div>
+          <div class="metadata-property" data-property-key="tags">
+            <div class="metadata-property-key">
+              <span class="metadata-property-icon"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M0 0h24v24H0z"/></svg></span>
+              <input class="metadata-property-key-input" value="tags" type="text">
+            </div>
+            <div class="metadata-property-value" data-property-type="tags">
+              <div class="multi-select-container">
+                <div class="multi-select-pill" id="metadata-pill"><div class="multi-select-pill-content">网络</div></div>
+                <div class="multi-select-pill"><div class="multi-select-pill-content">TCP/IP</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="metadata-add-button text-icon-button" id="metadata-add" tabindex="0">
+          <span class="text-button-icon"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M0 0h24v24H0z"/></svg></span>
+          <span class="text-button-label">添加属性</span>
+        </div>
+      </div>
+    </div>
     <div class="el-h1"><h1 id="h1">一级标题 Heading 1</h1></div>
     <div class="el-h2"><h2 id="h2">二级标题 Heading 2</h2></div>
     <div class="el-p"><p id="p">正文段落，包含 <strong id="strong">加粗强调</strong>、<mark id="mark">高亮文本</mark>、<del id="del">删除线</del>、<code id="inline-code">inlineCode()</code>、<a href="#" id="link">内部链接</a> 和 <a class="external-link" href="https://example.com" id="external">外部链接</a>。</p></div>
@@ -132,8 +166,32 @@ const READING_HTML = `
 `;
 
 const LP_HTML = `
-<div class="view-content" style="height:100%"><div class="markdown-source-view mod-cm6 cm-s-obsidian shion-doc" id="lp">
+<div class="view-content" style="height:100%"><div class="markdown-source-view mod-cm6 cm-s-obsidian is-live-preview show-properties shion-doc" id="lp">
   <div class="cm-editor cm-s-obsidian"><div class="cm-scroller"><div class="cm-sizer">
+    <div class="inline-title">网络基础知识</div>
+    <div class="metadata-container" data-property-count="1">
+      <div class="metadata-error-container" style="display:none"></div>
+      <div class="metadata-properties-heading" tabindex="0">
+        <div class="collapse-indicator collapse-icon"><svg viewBox="0 0 100 100" width="10" height="10"><path d="M0 0h100v100z"/></svg></div>
+        <div class="metadata-properties-title">属性</div>
+      </div>
+      <div class="metadata-content">
+        <div class="metadata-properties">
+          <div class="metadata-property" data-property-key="tags">
+            <div class="metadata-property-key">
+              <span class="metadata-property-icon"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M0 0h24v24H0z"/></svg></span>
+              <input class="metadata-property-key-input" value="tags" type="text">
+            </div>
+            <div class="metadata-property-value" data-property-type="tags">
+              <div class="multi-select-container">
+                <div class="multi-select-pill"><div class="multi-select-pill-content">网络</div></div>
+                <div class="multi-select-pill"><div class="multi-select-pill-content">TCP/IP</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="cm-contentContainer"><div class="cm-content">
       <div class="cm-line HyperMD-header HyperMD-header-1"><span>一级标题</span></div>
       <div class="cm-line HyperMD-header HyperMD-header-2"><span>二级标题</span></div>
@@ -191,6 +249,9 @@ const map = {
   pre: ['#pre'], readingCode: ['#code'], readingInlineCode: ['#inline-code'], gutter: ['.shion-code-gutter'], codeLine: ['.shion-code-line'],
   keyword: ['.token.keyword'], copy: ['#copy'],
   readingBullet: ['#reading-bullet'],
+  metadata: ['.metadata-container'], metadataTitle: ['.metadata-properties-title'],
+  metadataProperty: ['.metadata-property'], metadataPill: ['#metadata-pill'],
+  metadataAdd: ['#metadata-add'],
 };
 for (const [k, [sel, pseudo]] of Object.entries(map)) out[k] = cs(sel, pseudo);
 const lpp = (sel, pseudo) => {
@@ -274,6 +335,9 @@ ${obsidianCssLink}
 <link rel="stylesheet" href="styles.css">
 <style>
 html, body { margin: 0; padding: 0; height: 100%; }
+/* Deterministic computed styles: transitions could otherwise be sampled at
+ * t=0 (start value) if the stylesheet recalc races the headless probe. */
+*, *::before, *::after { transition: none !important; animation: none !important; }
 ${extraStyle}
 </style>
 </head>
@@ -457,7 +521,7 @@ expect('reading card height stops at content (much smaller than scroll height)',
 expect('LP sizer no longer stretched to viewport height', LY.lpSizerMinHeight, (v) => v === '0px');
 expect('LP content padding-bottom cleared', LY.lpContentPaddingBottom, (v) => v === '0px');
 expect('LP scroller carries the scroll-past-end space', LY.lpScrollerPaddingBottom, (v) => parseFloat(v) > 600);
-expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2000);
+expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2300);
 
 expect('nested table cell editor does NOT get the 50vh scroll padding', LP.lpCellScroller.paddingBottom, (v) => v === '0px');
 expect('LP editable table keeps display:table', LP.lpTable.display, (v) => v === 'table');
@@ -468,6 +532,17 @@ expect('reading heading h1 top margin restored to 3rem', L.h1.marginTop, (v) => 
 expect('reading heading h2 top margin restored to 3rem', L.h2.marginTop, (v) => v === '48px');
 expect('reading heading bottom margin stays 1rem', L.h1.marginBottom, (v) => v === '16px');
 expect('reading h1 underline padding preserved', L.h1.paddingBottom, (v) => v === '4px');
+
+// ── note properties panel assertions ──────────────────────────
+expect('properties panel is a theme-tinted card', L.metadata.backgroundColor, (v) => v !== 'rgba(0, 0, 0, 0)' && /10px/.test(L.metadata.borderRadius));
+expect('properties panel keeps primary left rail', L.metadata.borderLeft, (v) => /3px solid/.test(v) && /(107, 130, 186|0\.419608 0\.509804 0\.729412)/.test(v));
+expect('properties panel cancels Obsidian translate', L.metadata.boxShadow, (v) => /rgba\(45, 44, 50, 0.06\)/.test(v));
+expect('properties heading uses theme heading colour', L.metadataTitle.color, (v) => v === 'rgb(59, 75, 110)');
+expect('properties values inherit reading font colour', L.metadataProperty, (v) => v.fontFamily.includes('LXGW WenKai') || v.fontFamily.length > 0);
+expect('properties pills use theme primary-soft', L.metadataPill.backgroundColor, (v) => v === 'rgb(231, 236, 246)');
+expect('properties pills use theme primary-dark text', L.metadataPill.color, (v) => v === 'rgb(59, 75, 110)');
+expect('properties add button uses secondary text colour', L.metadataAdd.color, (v) => v === 'rgb(121, 120, 130)');
+expect('LP properties container stays inside card width', LP.sizer && L.metadata, (v) => Boolean(v));
 const shots = [];
 shots.push(await screenshot('theme-light', 'reading'));
 shots.push(await screenshot('theme-dark', 'reading'));

@@ -276,6 +276,241 @@ body:not(.shion-plain)
 }
 
 /* --------------------------------------------------------------------------
+ * 3b. Note properties (Obsidian Properties UI, reading view + Live Preview)
+ *
+ * Not a copy of the blog's post-meta strip: keep Obsidian's property rows and
+ * editing behaviour, restyle them as a compact panel that matches the theme
+ * (soft card surface, primary rail, reading font, primary-tinted pills).
+ * Scoped to `.shion-doc` so the separate Properties sidebar view stays native.
+ * -------------------------------------------------------------------------- */
+
+body:not(.shion-plain) .shion-doc .metadata-container {
+  /* Obsidian metadata variables, mapped onto theme tokens */
+  --metadata-background: transparent;
+  --metadata-border-width: 0;
+  --metadata-padding: 0;
+  --metadata-gap: 2px;
+  --metadata-max-width: none;
+  --metadata-divider-width: 0;
+  --metadata-label-width: 7.5em;
+  --metadata-label-font: var(--font-body);
+  --metadata-label-font-size: 0.8125rem;
+  --metadata-label-font-weight: 500;
+  --metadata-label-text-color: var(--color-text-secondary);
+  --metadata-label-text-color-hover: var(--color-primary-dark);
+  --metadata-label-background: transparent;
+  --metadata-label-background-hover: transparent;
+  --metadata-label-background-active: transparent;
+  --metadata-input-font: var(--font-body);
+  --metadata-input-font-size: 0.875rem;
+  --metadata-input-text-color: var(--color-text);
+  --metadata-input-height: 1.9rem;
+  --metadata-input-padding: 0.25rem 0.5rem;
+  --metadata-input-background: transparent;
+  --metadata-input-background-hover: transparent;
+  --metadata-input-background-active: transparent;
+  --metadata-property-padding: 0.05rem 0.35rem;
+  --metadata-property-radius: var(--radius-sm);
+  --metadata-property-radius-hover: var(--radius-sm);
+  --metadata-property-radius-focus: var(--radius-sm);
+  --metadata-property-background: transparent;
+  --metadata-property-background-hover: var(--color-primary-soft);
+  --metadata-property-box-shadow: none;
+  --metadata-property-box-shadow-hover: none;
+  --metadata-property-box-shadow-focus: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--color-primary) 55%, transparent);
+
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  flex-shrink: 0;
+  max-width: none;
+  margin: 0.35rem 0 1.6rem;
+  padding: 0.6rem 0.85rem 0.65rem;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg));
+  border: 1px solid var(--color-border);
+  border-left: 3px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  /* Obsidian shifts the panel -4px to align with default page margins; our
+   * card already aligns content edges. */
+  transform: none;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  padding: 0.12rem 0.5rem 0.12rem 1.4rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-dark);
+  transition: background-color var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-heading:hover {
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-heading:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-heading .collapse-indicator {
+  inset-inline-start: 0.3rem;
+  padding: 0;
+  align-items: center;
+  color: var(--color-primary);
+  opacity: 0.6;
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .metadata-properties-heading
+  .collapse-indicator
+  svg.svg-icon {
+  width: 11px;
+  height: 11px;
+  color: var(--color-primary);
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-heading:hover .collapse-indicator,
+body:not(.shion-plain) .shion-doc .metadata-properties-heading:focus-visible .collapse-indicator {
+  opacity: 1;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-properties-title {
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-dark);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property {
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property:hover {
+  background-color: var(--metadata-property-background-hover);
+  box-shadow: none;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property.has-focus,
+body:not(.shion-plain) .shion-doc .metadata-property:focus-within {
+  background-color: var(--metadata-property-background-hover);
+  box-shadow: var(--metadata-property-box-shadow-focus);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-key {
+  border-bottom: 0;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-key-input {
+  font-family: var(--font-body);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.01em;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-icon {
+  color: color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-icon:hover .svg-icon {
+  color: var(--color-primary-dark);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value {
+  border-bottom: 0;
+  color: var(--color-text);
+}
+
+/* links and date/number values inherit the theme's link & text colours */
+body:not(.shion-plain) .shion-doc .metadata-link-inner {
+  color: var(--color-primary);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-link-inner:hover {
+  color: var(--color-primary-dark);
+  border-bottom-color: currentColor;
+}
+
+/* list values (tags / categories / aliases) as theme-style pills */
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-container {
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-pill {
+  padding: 0.1rem 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-pill:hover {
+  color: var(--color-primary-dark);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-pill-content {
+  margin-inline: 0;
+  color: inherit;
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-pill-remove-button {
+  color: var(--color-text-tertiary);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-property-value .multi-select-pill-remove-button:hover {
+  color: var(--color-primary-dark);
+}
+
+/* "add property" ghost button */
+body:not(.shion-plain) .shion-doc .metadata-add-button {
+  padding: 0.2rem 0.5rem;
+  margin-top: 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-add-button:hover {
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+}
+
+body:not(.shion-plain) .shion-doc .metadata-error-container {
+  border-radius: var(--radius-sm);
+}
+
+/* --------------------------------------------------------------------------
  * 4. Base prose elements Obsidian needs explicitly
  * -------------------------------------------------------------------------- */
 
