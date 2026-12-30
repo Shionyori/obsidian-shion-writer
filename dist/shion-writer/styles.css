@@ -2972,18 +2972,24 @@ body:not(.shion-plain) .shion-doc hr {
  * 5. Code blocks — reading view
  * -------------------------------------------------------------------------- */
 
+/* `!important` on the box metrics: Prism.highlightElement copies the
+ * language-* class onto the parent <pre>, and community themes (e.g. Atom)
+ * ship `pre[class*='language-'] { padding: 1em !important; margin: .5em 0
+ * !important; line-height: 1.5 !important }`. Those important rules
+ * otherwise win over our padding:0 on pre.shion-has-ln and the code cell's
+ * 1rem padding, doubling the code block's inner top/bottom whitespace. */
 body:not(.shion-plain) .shion-doc.markdown-rendered pre {
   position: relative;
-  margin: var(--spacing-lg) 0;
-  padding: var(--spacing-md);
+  margin: var(--spacing-lg) 0 !important;
+  padding: var(--spacing-md) !important;
   background: var(--color-code-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font-family: var(--font-code);
   font-size: 0.85em;
-  line-height: 1.7;
+  line-height: 1.7 !important;
   overflow-x: auto;
-  white-space: pre;
+  white-space: pre !important;
 }
 
 body:not(.shion-plain) .shion-doc.markdown-rendered pre code {
@@ -2992,7 +2998,7 @@ body:not(.shion-plain) .shion-doc.markdown-rendered pre code {
   /* pre already applies the 0.85em scale — don't scale twice, otherwise
    * reading-view code ends up 0.85 * 0.85 vs LP's single 0.85. */
   font-size: 1em;
-  line-height: 1.7;
+  line-height: 1.7 !important;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -3003,15 +3009,16 @@ body:not(.shion-plain) .shion-doc.markdown-rendered pre code {
 /* line-number layout (injected by the plugin after Prism finishes) */
 body:not(.shion-plain) .shion-doc.markdown-rendered pre.shion-has-ln {
   display: flex;
-  padding: 0;
-  overflow: hidden;
+  padding: 0 !important;
+  margin: var(--spacing-lg) 0 !important;
+  overflow: hidden !important;
 }
 
 body:not(.shion-plain) .shion-doc.markdown-rendered pre.shion-has-ln > code {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
-  padding: var(--spacing-md);
+  padding: var(--spacing-md) !important;
 }
 
 body:not(.shion-plain) .shion-doc .shion-code-gutter {

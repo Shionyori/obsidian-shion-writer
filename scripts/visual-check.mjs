@@ -153,7 +153,7 @@ const READING_HTML = `
     </div>
     <div class="el-ul"><ul class="has-list-bullet"><li><span class="list-bullet" id="reading-bullet"></span>阅读视图列表项</li></ul></div>
     <div class="el-div">
-      <pre class="shion-has-ln" id="pre">
+      <pre class="shion-has-ln language-js" id="pre">
         <span class="shion-code-gutter" aria-hidden="true">1
 2</span>
         <code id="code"><span class="shion-code-line"><span class="token keyword">const</span> x = 1;</span><span class="shion-code-line"><span class="token keyword">const</span> y = 2;</span></code>
@@ -350,6 +350,10 @@ html, body { margin: 0; padding: 0; height: 100%; }
 /* Deterministic computed styles: transitions could otherwise be sampled at
  * t=0 (start value) if the stylesheet recalc races the headless probe. */
 *, *::before, *::after { transition: none !important; animation: none !important; }
+/* Community-theme conflict guard (Atom): Prism copies language-* onto <pre>,
+ * matching these !important rules; our own !important overrides must win. */
+pre[class*='language-'] { padding: 1em !important; margin: .5em 0 !important; overflow: auto !important; }
+code[class*='language-'], pre[class*='language-'] { line-height: 1.5 !important; white-space: pre !important; }
 ${extraStyle}
 </style>
 </head>
@@ -530,6 +534,11 @@ expect('LP quote shows opening glyph on first line', LP.quoteGlyph.content, (v) 
 
 
 expect('reading pre font-size = 0.85em of 16.95px', L.pre.fontSize, (v) => Math.abs(parseFloat(v) - 14.4075) < 0.05);
+expect('reading code pre (with line numbers + Prism language class) keeps padding 0', L.pre.padding, (v) => v === '0px');
+expect('reading code pre keeps blog margin 1.5rem under theme !important rules', L.pre.margin, (v) => v === '24px 0px');
+expect('reading code pre keeps blog 1rem cell padding', L.readingCode.padding, (v) => v === '16px');
+expect('reading code pre keeps blog line-height 1.7 under theme !important rules', L.pre.lineHeight, (v) => v === '24.4928px');
+expect('reading code cell keeps blog line-height 1.7 under theme !important rules', L.readingCode.lineHeight, (v) => v === '24.4928px');
 expect('reading code inherits pre size (no double scaling)', L.readingCode.fontSize, (v) => v === L.pre.fontSize);
 expect('LP code block font-size equals reading code block font-size', LP.codeLine.fontSize, (v) => v === L.readingCode.fontSize);
 expect('LP code line-height equals reading code line-height', LP.codeLine.lineHeight, (v) => v === L.readingCode.lineHeight);
