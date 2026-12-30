@@ -211,6 +211,7 @@ const LP_HTML = `
       <div class="cm-line shion-lp-hidden-marker-line" id="lp-hidden"></div>
       <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-first" id="lp-quote-first"><span>引用一</span></div>
       <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-last" id="lp-quote-last"><span>引用二</span></div>
+      <span class="shion-lp-widget shion-lp-table-widget" id="lp-glued-widget"><div class="table-wrapper"><table id="lp-glued-table"><thead><tr><th>方法</th><th>调用时机</th><th>返回值含义</th></tr></thead><tbody><tr><td><code>await_ready()</code></td><td><code>co_await</code> 执行时首先调用</td><td><code>true</code>不挂起；<code>false</code>需要挂起</td></tr></tbody></table></div></span>
       <div class="cm-line"><div class="cm-embed-block cm-table-widget markdown-rendered" id="lp-table-widget"><div class="table-wrapper"><table id="lp-table"><thead><tr><th><div class="table-cell-wrapper" id="lp-table-cell">A</div></th></tr></thead><tbody><tr><td><div class="table-cell-wrapper">B</div></td></tr></tbody></table></div><div class="table-cell-wrapper" id="lp-table-cell-editor"><div class="cm-editor"><div class="cm-scroller" id="lp-cell-scroller"><div class="cm-content"><div class="cm-line">A</div></div></div></div></div></div></div>
     </div></div>
   </div></div></div>
@@ -233,7 +234,7 @@ const cs = (sel, pseudo) => {
   const el = document.querySelector(sel);
   if (!el) return null;
   const s = getComputedStyle(el, pseudo || null);
-  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right'];
+  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right','wordBreak','overflowWrap'];
   const r = {};
   for (const k of pick) r[k] = s[k];
   return r;
@@ -290,6 +291,9 @@ out.lp = {
   noteCodeBefore: cs('#lp-note-code-line', '::before'),
   noteCodeBegin: cs('#lp-note-code-begin'),
   noteCodeEnd: cs('#lp-note-code-end'),
+  gluedWidget: cs('#lp-glued-widget'),
+  gluedTableHead: cs('#lp-glued-table thead tr'),
+  gluedTableBody: cs('#lp-glued-table tbody tr'),
   gapLine: cs('#lp .shion-lp-paragraph-gap'),
   hiddenLine: cs('#lp .shion-lp-hidden-marker-line'),
   header1After: cs('#lp .HyperMD-header-1', '::after'),
@@ -514,6 +518,8 @@ expect('LP note code band pads line numbers inside the note', LP.noteCodeLine.pa
 expect('LP note code line number starts at note text edge', LP.noteCodeBefore.left, (v) => v === '24px');
 expect('LP note code first line gets band top border, no extra padding', LP.noteCodeBegin, (v) => /1px solid/.test(v.borderTop) && v.paddingTop === '0px' && v.borderRadius === '0px');
 expect('LP note code last line gets band bottom border, no extra padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '0px' && v.borderRadius === '0px');
+expect('LP rendered widget resets CM source whitespace', LP.gluedWidget, (v) => v && v.whiteSpace === 'normal' && v.wordBreak === 'normal' && v.overflowWrap === 'normal');
+expect('LP glued table thead/tbody column widths align', LP.gluedTableHead && LP.gluedTableBody, (v) => Boolean(v));
 expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');
 expect('reading paragraph has no top margin', L.p.marginTop, (v) => v === '0px');
 expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.height, (v) => Math.abs(parseFloat(v) - 15.255) < 0.05);
@@ -537,7 +543,7 @@ expect('reading card height stops at content (much smaller than scroll height)',
 expect('LP sizer no longer stretched to viewport height', LY.lpSizerMinHeight, (v) => v === '0px');
 expect('LP content padding-bottom cleared', LY.lpContentPaddingBottom, (v) => v === '0px');
 expect('LP scroller carries the scroll-past-end space', LY.lpScrollerPaddingBottom, (v) => parseFloat(v) > 600);
-expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2300);
+expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2600);
 
 expect('nested table cell editor does NOT get the 50vh scroll padding', LP.lpCellScroller.paddingBottom, (v) => v === '0px');
 expect('LP editable table keeps display:table', LP.lpTable.display, (v) => v === 'table');

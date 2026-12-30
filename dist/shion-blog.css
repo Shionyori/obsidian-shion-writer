@@ -3672,6 +3672,14 @@ body:not(.shion-plain) .shion-doc .shion-lp-widget {
   display: block;
   width: 100%;
   margin: var(--spacing-md) 0;
+  /* CM's editable content sets pre-wrap / break-word / anywhere for source
+   * text; neutralize it for the rendered widget DOM (the same reset Obsidian
+   * applies to its own .cm-table-widget / .cm-callout embeds). Without it,
+   * tables inside the widget compute thead/tbody column widths independently
+   * and misalign, and prose whitespace behaves like source text. */
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* Block widgets render the exact reading-view component DOM; the component's
