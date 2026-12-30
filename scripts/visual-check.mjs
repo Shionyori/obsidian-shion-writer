@@ -559,10 +559,13 @@ expect('properties pills use theme primary-soft', L.metadataPill.backgroundColor
 expect('properties pills use theme primary-dark text', L.metadataPill.color, (v) => v === 'rgb(59, 75, 110)');
 expect('properties add button uses secondary text colour', L.metadataAdd.color, (v) => v === 'rgb(121, 120, 130)');
 
-// ── left-rail geometry for blockquotes / notes ────────────────
-expect('reading blockquote keeps straight left rail (2px left corners, rounded right)', L.quote.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
-expect('reading note box keeps straight left rail', L.noteInfo.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
-expect('reading blockquote quote glyph is a top-right watermark', L.quoteBefore, (v) => v && v.right === '16px' && v.top === '8px' && parseFloat(v.left) > 100);
+// ── blockquote / note geometry ────────────────────────────────
+// Reading view stays faithful to the blog theme (rounded left rail, quote
+// glyph hanging at the top-left); Live Preview keeps the cleaner straight
+// rail + top-right watermark.
+expect('reading blockquote matches blog (10px radius all corners)', L.quote.borderRadius, (v) => v === '10px');
+expect('reading note box matches blog (10px radius all corners)', L.noteInfo.borderRadius, (v) => v === '10px');
+expect('reading blockquote quote glyph matches blog (top-left overlay)', L.quoteBefore, (v) => v && v.top === '-6px' && v.left === '4px' && v.opacity === '0.4');
 expect('LP quote first line keeps straight left rail', LP.quoteFirst.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
 expect('LP quote last line keeps rounded right corners only', LP.quoteLast.borderRadius, (v) => /2px/.test(v) && /10px/.test(v));
 expect('LP quote glyph moved to top-right watermark', LP.quoteGlyph, (v) => v && v.right === '16px' && v.top === '8px');

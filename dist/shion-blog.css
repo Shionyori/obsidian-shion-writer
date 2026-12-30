@@ -2957,25 +2957,6 @@ body:not(.shion-plain)
   margin-top: var(--spacing-2xl);
 }
 
-/* Block boxes with a 4px left rail (native blockquotes, {% note %},
- * {% blockquote %}): keep the rail straight instead of bending it around
- * the rounded corners (which looked like a bracket "(" in Live Preview),
- * and move the decorative opening quote inside the box as a subtle
- * top-right watermark so it no longer hangs over the rail. */
-body:not(.shion-plain) .shion-doc blockquote,
-body:not(.shion-plain) .shion-doc .note {
-  border-top-left-radius: 2px;
-  border-bottom-left-radius: 2px;
-}
-
-body:not(.shion-plain) .shion-doc blockquote::before {
-  top: var(--spacing-sm);
-  left: auto;
-  right: var(--spacing-md);
-  font-size: 1.6rem;
-  opacity: 0.22;
-}
-
 body:not(.shion-plain) .shion-doc hr {
   margin: var(--spacing-xl) 0;
   height: 3px;
