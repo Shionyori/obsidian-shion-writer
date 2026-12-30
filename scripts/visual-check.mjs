@@ -543,6 +543,8 @@ expect('reading code inherits pre size (no double scaling)', L.readingCode.fontS
 expect('LP code block font-size equals reading code block font-size', LP.codeLine.fontSize, (v) => v === L.readingCode.fontSize);
 expect('LP code line-height equals reading code line-height', LP.codeLine.lineHeight, (v) => v === L.readingCode.lineHeight);
 expect('reading gutter matches code font-size', L.gutter.fontSize, (v) => v === L.readingCode.fontSize);
+expect('reading gutter has the blog 52px fixed width', L.gutter.width, (v) => v === '52px');
+expect('reading gutter divider padding matches blog (sm + xs right)', L.gutter, (v) => v.paddingLeft === '8px' && v.paddingRight === '12px' && v.paddingTop === '16px');
 
 const LY = L.layout;
 expect('reading sizer keeps card bottom padding (overrides inline padding-bottom)', LY.sizerPaddingBottom, (v) => v === '44px');

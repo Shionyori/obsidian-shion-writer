@@ -652,12 +652,19 @@ body:not(.shion-plain) .shion-doc.markdown-rendered pre.shion-has-ln > code {
   padding: var(--spacing-md) !important;
 }
 
+/* Mirrors the blog gutter: fixed 52px column (border-box) with its divider
+ * at the same offset, 1rem vertical padding and extra 0.25rem right padding
+ * inside the numbers (blog `.gutter .line { padding-right: spacing-xs }`). */
 body:not(.shion-plain) .shion-doc .shion-code-gutter {
   flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 52px;
+  min-width: 52px;
   user-select: none;
   text-align: right;
   white-space: pre;
-  padding: var(--spacing-md) var(--spacing-sm);
+  padding: var(--spacing-md) calc(var(--spacing-sm) + var(--spacing-xs))
+    var(--spacing-md) var(--spacing-sm);
   color: var(--color-text-tertiary);
   border-right: 1px solid var(--color-border);
   font-family: var(--font-code);
