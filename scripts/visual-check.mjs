@@ -491,7 +491,9 @@ expect('reading view hides Obsidian list-bullet (theme draws li::before)', L.rea
 expect('LP code block background matches theme code-bg', LP.codeLine.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
 expect('LP code block has theme border left', LP.codeLine.borderLeft, (v) => /1px/.test(v) && /229, 228, 239/.test(v));
 expect('LP code block begin has top border + radius', LP.codeBegin, (v) => /1px/.test(v.borderTop) && /10px/.test(v.borderRadius));
+expect('LP code block begin hugs the fence row (no extra top padding)', LP.codeBegin.paddingTop, (v) => v === '0px');
 expect('LP code block end has bottom border + radius', LP.codeEnd, (v) => /1px/.test(v.borderBottom) && /10px/.test(v.borderRadius));
+expect('LP code block end hugs the fence row (no extra bottom padding)', LP.codeEnd.paddingBottom, (v) => v === '0px');
 expect('LP code block font size ~14.4px', LP.codeLine.fontSize, (v) => Math.abs(parseFloat(v) - 14.4075) < 0.05);
 expect('LP code block line-height 1.7', LP.codeLine.lineHeight, (v) => Math.abs(parseFloat(v) / parseFloat(LP.codeLine.fontSize) - 1.7) < 0.02);
 expect('LP token keyword uses theme keyword', LP.tokenKeyword.color, (v) => v === 'rgb(112, 109, 200)');
@@ -510,8 +512,8 @@ expect('LP note code band uses theme code-bg', LP.noteCodeLine.backgroundColor, 
 expect('LP note code band keeps note left rail', LP.noteCodeLine.borderLeft, (v) => /4px solid/.test(v) && /(0\.356863|91, 142, 216)/.test(v));
 expect('LP note code band pads line numbers inside the note', LP.noteCodeLine.paddingLeft, (v) => parseFloat(v) > 50 && parseFloat(v) < 60);
 expect('LP note code line number starts at note text edge', LP.noteCodeBefore.left, (v) => v === '24px');
-expect('LP note code first line gets band top border + inner padding', LP.noteCodeBegin, (v) => /1px solid/.test(v.borderTop) && v.paddingTop === '8px' && v.borderRadius === '0px');
-expect('LP note code last line gets band bottom border + inner padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '8px' && v.borderRadius === '0px');
+expect('LP note code first line gets band top border, no extra padding', LP.noteCodeBegin, (v) => /1px solid/.test(v.borderTop) && v.paddingTop === '0px' && v.borderRadius === '0px');
+expect('LP note code last line gets band bottom border, no extra padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '0px' && v.borderRadius === '0px');
 expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');
 expect('reading paragraph has no top margin', L.p.marginTop, (v) => v === '0px');
 expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.height, (v) => Math.abs(parseFloat(v) - 15.255) < 0.05);
