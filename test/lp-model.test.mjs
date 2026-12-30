@@ -8,7 +8,12 @@ const POSTS_DIR = 'D:/Project/Shionyori.github.io/source/_posts';
 const DEMO = fs.readFileSync(path.join(POSTS_DIR, 'hexo-theme-shion组件演示.md'), 'utf8');
 
 test('Live Preview renders a preview widget for a table glued to a paragraph', () => {
-  const text = fs.readFileSync(path.join(POSTS_DIR, 'C++协程.md'), 'utf8');
+  const text = [
+    '符合 awaitable 的类就是一个没有任何成员变量的类，但它必须实现以下三个方法：',
+    '| 方法 | 调用时机 | 返回值含义 |',
+    '| --- | --- | --- |',
+    '| `await_ready()` | `co_await` 执行时首先调用 | `true`不挂起；`false`需要挂起 |',
+  ].join('\n');
   const items = computeLivePreviewItems(text, [{ from: 0, to: 0 }]);
   const tableWidgets = items.filter((i) => i.kind === 'widget' && i.widget === 'table');
   assert.equal(tableWidgets.length, 1);
@@ -193,6 +198,31 @@ test('Live Preview note code blocks are marked as a code band inside the note bo
   assert.match(lineAt(10).className, /shion-lp-note-code-last/);
   // code lines must not get paragraph-gap blank-line styling
   assert.doesNotMatch(lineAt(7).className, /shion-lp-paragraph-gap/);
+});
+
+test('Live Preview compacts hidden code fence rows only when the cursor is outside the block', () => {
+  const text = ['前文', '', '```cpp', 'int x = 1;', '```', '', '后文'].join('\n');
+  const lines = computeLivePreviewItems(text, [{ from: 0, to: 0 }]).filter(
+    (i) => i.kind === 'line',
+  );
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  const lineAt = (ln) => lines.find((l) => l.from === starts[ln - 1]);
+  assert.ok(lineAt(3), 'opening fence gets a line item');
+  assert.match(lineAt(3).className, /shion-lp-code-fence/);
+  assert.match(lineAt(5).className, /shion-lp-code-fence/);
+  assert.doesNotMatch(lineAt(4)?.className || '', /shion-lp-code-fence/);
+
+  // Cursor inside the code block: Obsidian shows the fences, keep full height.
+  const insidePos = text.indexOf('int x');
+  const inside = computeLivePreviewItems(text, [{ from: insidePos, to: insidePos }]).filter(
+    (i) => i.kind === 'line',
+  );
+  assert.equal(
+    inside.some((l) => l.className.includes('shion-lp-code-fence')),
+    false,
+    'revealed fences are not compacted',
+  );
 });
 
 test('Live Preview renders details/tabs/blockquote as block widgets and reveals source inside', () => {

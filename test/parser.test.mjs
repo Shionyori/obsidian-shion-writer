@@ -230,10 +230,10 @@ test('normalizeUnspacedTables inserts a blank line only before glued tables', ()
   const inFence = '\n```md\n文字\n| a | b |\n| --- | --- |\n```\n';
   assert.equal(normalizeUnspacedTables(inFence), inFence);
 
-  // Real post: the one table directly after a paragraph line is found.
-  const cpp = fs.readFileSync(path.join(POSTS_DIR, 'C++协程.md'), 'utf8');
-  const fixed = normalizeUnspacedTables(cpp);
-  assert.notEqual(fixed, cpp);
-  assert.ok(fixed.includes('但它必须实现以下三个方法：\n\n| 方法'));
-  assert.equal(fixed.split('\n').length, cpp.split('\n').length + 1, 'exactly one blank line added');
+  // A full post body with one glued table in the middle.
+  const post = ['# 标题', '', '说明文字：', '| 方法 | 时机 |', '| --- | --- |', '| a | b |', '', '后文'].join('\n');
+  const fixed = normalizeUnspacedTables(post);
+  assert.notEqual(fixed, post);
+  assert.ok(fixed.includes('说明文字：\n\n| 方法'));
+  assert.equal(fixed.split('\n').length, post.split('\n').length + 1, 'exactly one blank line added');
 });

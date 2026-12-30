@@ -3189,6 +3189,20 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-codeblock-end {
   padding-bottom: 0;
 }
 
+/* Hidden fence rows (cursor outside the block): Obsidian replaces the ```
+ * fence text but keeps its full-height line row, so the box had ~8px more
+ * inner top/bottom whitespace than the blog's 1rem code padding. Compact
+ * those rows to 1rem to match the blog; when the cursor is inside the block
+ * the fence lines stay at full height (no .shion-lp-code-fence class). */
+body:not(.shion-plain)
+  .shion-doc.markdown-source-view.is-live-preview
+  .cm-line.shion-lp-code-fence {
+  box-sizing: content-box;
+  height: var(--spacing-md);
+  min-height: 0;
+  line-height: var(--spacing-md);
+}
+
 /* Obsidian's own background divs (when present) are neutralised: the line
  * rules above draw the box so both rendering paths look identical. */
 body:not(.shion-plain) .shion-doc div.HyperMD-codeblock-bg,
