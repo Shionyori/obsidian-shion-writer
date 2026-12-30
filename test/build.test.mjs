@@ -58,6 +58,7 @@ test('generated stylesheet is valid CSS, scoped, and carries theme + adaptation 
     'body:not(.shion-plain) .shion-doc .tabs .tab-btn',
     'body:not(.shion-plain) .shion-doc .tag-link-card',
     'body:not(.shion-plain) .shion-doc .katex-display',
+    'body:not(.shion-plain) .shion-doc .shion-tag-consumed',
     'body:not(.shion-plain) .shion-doc .cm-line.shion-lp-note',
     'body:not(.shion-plain) .shion-doc .shion-lp-tag-source',
     'body:not(.shion-plain) .shion-doc .shion-code-gutter',

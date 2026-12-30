@@ -1014,12 +1014,12 @@ function createReadingPostProcessor(plugin) {
     if (rendered) rendered.classList.add("shion-doc");
     if (el.classList.contains("shion-tag-consumed")) {
       el.classList.remove("shion-tag-consumed");
-      el.style.removeProperty("display");
     }
     if (el.dataset.shionConsumed === "1") {
       delete el.dataset.shionConsumed;
-      el.style.removeProperty("display");
     }
+    el.style.removeProperty("display");
+    el.style.removeProperty("height");
     if (!plugin.settings.readingEnabled) return;
     if (document.body.classList.contains("shion-plain")) return;
     const info = ctx.getSectionInfo(el);
@@ -1042,7 +1042,7 @@ function createReadingPostProcessor(plugin) {
       }
       if (lineStart > block.startLine && lineStart <= block.endLine) {
         el.classList.add("shion-tag-consumed");
-        el.style.setProperty("display", "none", "important");
+        el.dataset.shionConsumed = "1";
         return;
       }
     }

@@ -441,7 +441,11 @@ test('reading view: note block renders in anchor section and hides body sections
     for (const line of [2, 3, 4, 5]) {
       const inner = await runSection(pp, { text, lineStart: line, lineEnd: line });
       assert.ok(inner.el.classList.contains('shion-tag-consumed'), `line ${line} hidden`);
-      assert.equal(inner.el.style.display, 'none');
+      // Must NOT be display:none — Obsidian's preview renderer measures
+      // section heights from offsetTop, which is 0 for display:none elements
+      // and corrupts the virtual scroller (causing scroll jumps).
+      assert.notEqual(inner.el.style.display, 'none');
+      assert.equal(inner.el.dataset.shionConsumed, '1');
     }
 
     const normal = await runSection(pp, { text, lineStart: 6, lineEnd: 6 });

@@ -186,14 +186,16 @@ export function createReadingPostProcessor(plugin: ShionPluginLike) {
     if (rendered) rendered.classList.add('shion-doc');
 
     // Reset state from a previous render of this (recycled) section element.
+    // Note: consumed sections are collapsed via CSS (`height: 0`, in flow)
+    // rather than `display: none`; see the hide branch below.
     if (el.classList.contains('shion-tag-consumed')) {
       el.classList.remove('shion-tag-consumed');
-      el.style.removeProperty('display');
     }
     if (el.dataset.shionConsumed === '1') {
       delete el.dataset.shionConsumed;
-      el.style.removeProperty('display');
     }
+    el.style.removeProperty('display');
+    el.style.removeProperty('height');
 
     if (!plugin.settings.readingEnabled) return;
     if (document.body.classList.contains('shion-plain')) return;
@@ -226,8 +228,15 @@ export function createReadingPostProcessor(plugin: ShionPluginLike) {
         break;
       }
       if (lineStart > block.startLine && lineStart <= block.endLine) {
+        // Hide this section without `display: none`. Obsidian's reading view
+        // measures each section's height from `el.offsetTop` and the next
+        // sibling's `offsetTop`; a `display: none` element reports offsetTop 0,
+        // which yields bogus negative / huge section heights and makes the
+        // virtual scroller jump (e.g. from the shared_ptr code block straight
+        // to the weak_ptr code block). Collapsing the box to zero height in
+        // flow keeps offsetTop meaningful and measures as 0.
         el.classList.add('shion-tag-consumed');
-        el.style.setProperty('display', 'none', 'important');
+        el.dataset.shionConsumed = '1';
         return;
       }
     }

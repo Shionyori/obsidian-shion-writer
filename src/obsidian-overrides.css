@@ -170,6 +170,25 @@ body:not(.shion-plain) .markdown-reading-view > .markdown-preview-view.shion-doc
   margin-bottom: var(--shion-bottom-spacer);
 }
 
+/* Reading-view sections swallowed by a rendered tag block. They must stay
+ * in flow as zero-height boxes instead of `display: none`: Obsidian's preview
+ * renderer measures section heights via offsetTop and offsetTop of the next
+ * sibling, and `display: none` elements report offsetTop 0. That produces
+ * negative / huge section heights, shifting the virtual scroller's layout
+ * model and causing large scroll jumps while reading. */
+body:not(.shion-plain) .shion-doc .shion-tag-consumed {
+  display: block !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  content-visibility: hidden;
+  pointer-events: none;
+}
+
 body:not(.shion-plain) .shion-doc .inline-title {
   font-family: var(--font-heading);
   font-size: var(--font-size-4xl);
