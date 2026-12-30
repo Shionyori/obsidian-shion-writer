@@ -213,9 +213,6 @@ const LP_HTML = `
       <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-last" id="lp-quote-last"><span>引用二</span></div>
       <span class="shion-lp-widget shion-lp-table-widget" id="lp-glued-widget"><div class="table-wrapper"><table id="lp-glued-table"><thead><tr><th>方法</th><th>调用时机</th><th>返回值含义</th></tr></thead><tbody><tr><td><code>await_ready()</code></td><td><code>co_await</code> 执行时首先调用</td><td><code>true</code>不挂起；<code>false</code>需要挂起</td></tr></tbody></table></div></span>
       <div class="cm-line"><div class="cm-embed-block cm-table-widget markdown-rendered" id="lp-table-widget"><div class="table-wrapper"><table id="lp-table"><thead><tr><th><div class="table-cell-wrapper" id="lp-table-cell">A</div></th></tr></thead><tbody><tr><td><div class="table-cell-wrapper">B</div></td></tr></tbody></table></div><div class="table-cell-wrapper" id="lp-table-cell-editor"><div class="cm-editor"><div class="cm-scroller" id="lp-cell-scroller"><div class="cm-content"><div class="cm-line">A</div></div></div></div></div></div></div>
-      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-begin shion-lp-code-fence" id="lp-fence-begin"><span class="code-block-flair">cpp</span></div>
-      <div class="cm-line HyperMD-codeblock"><span>int hiddenFence = 1;</span></div>
-      <div class="cm-line HyperMD-codeblock HyperMD-codeblock-end shion-lp-code-fence" id="lp-fence-end"></div>
     </div></div>
   </div></div></div>
 </div></div>
@@ -294,8 +291,6 @@ out.lp = {
   noteCodeBefore: cs('#lp-note-code-line', '::before'),
   noteCodeBegin: cs('#lp-note-code-begin'),
   noteCodeEnd: cs('#lp-note-code-end'),
-  hiddenFenceBegin: cs('#lp-fence-begin'),
-  hiddenFenceEnd: cs('#lp-fence-end'),
   gluedWidget: cs('#lp-glued-widget'),
   gluedTableHead: cs('#lp-glued-table thead tr'),
   gluedTableBody: cs('#lp-glued-table tbody tr'),
@@ -523,8 +518,6 @@ expect('LP note code band pads line numbers inside the note', LP.noteCodeLine.pa
 expect('LP note code line number starts at note text edge', LP.noteCodeBefore.left, (v) => v === '24px');
 expect('LP note code first line gets band top border, no extra padding', LP.noteCodeBegin, (v) => /1px solid/.test(v.borderTop) && v.paddingTop === '0px' && v.borderRadius === '0px');
 expect('LP note code last line gets band bottom border, no extra padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '0px' && v.borderRadius === '0px');
-expect('LP hidden code fence row compacts to blog 1rem padding', LP.hiddenFenceBegin, (v) => v && v.height === '16px' && v.lineHeight === '16px');
-expect('LP hidden closing fence row compacts to blog 1rem padding', LP.hiddenFenceEnd, (v) => v && v.height === '16px' && v.lineHeight === '16px');
 expect('LP rendered widget resets CM source whitespace', LP.gluedWidget, (v) => v && v.whiteSpace === 'normal' && v.wordBreak === 'normal' && v.overflowWrap === 'normal');
 expect('LP glued table thead/tbody column widths align', LP.gluedTableHead && LP.gluedTableBody, (v) => Boolean(v));
 expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');

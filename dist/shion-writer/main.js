@@ -1282,18 +1282,6 @@ function computeLivePreviewItems(text, selections, options = {}) {
       addLineClass(line - 1, classes.join(" "));
     });
   }
-  for (let i = 0; i < lines.length; i++) {
-    if (!fenced.has(i + 1)) continue;
-    let end = i;
-    while (end + 1 < lines.length && fenced.has(end + 2)) end++;
-    const blockFrom = starts[i];
-    const blockTo = starts[end] + (lines[end]?.length ?? 0);
-    if (end > i && !selectionTouches(selections, blockFrom, blockTo)) {
-      addLineClass(i, "shion-lp-code-fence");
-      addLineClass(end, "shion-lp-code-fence");
-    }
-    i = end;
-  }
   const lineIsQuote = (index) => {
     if (fenced.has(index + 1)) return false;
     return /^\s{0,3}>/.test(lines[index] ?? "");

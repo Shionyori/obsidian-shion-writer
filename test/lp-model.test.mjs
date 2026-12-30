@@ -200,31 +200,6 @@ test('Live Preview note code blocks are marked as a code band inside the note bo
   assert.doesNotMatch(lineAt(7).className, /shion-lp-paragraph-gap/);
 });
 
-test('Live Preview compacts hidden code fence rows only when the cursor is outside the block', () => {
-  const text = ['前文', '', '```cpp', 'int x = 1;', '```', '', '后文'].join('\n');
-  const lines = computeLivePreviewItems(text, [{ from: 0, to: 0 }]).filter(
-    (i) => i.kind === 'line',
-  );
-  const starts = [0];
-  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
-  const lineAt = (ln) => lines.find((l) => l.from === starts[ln - 1]);
-  assert.ok(lineAt(3), 'opening fence gets a line item');
-  assert.match(lineAt(3).className, /shion-lp-code-fence/);
-  assert.match(lineAt(5).className, /shion-lp-code-fence/);
-  assert.doesNotMatch(lineAt(4)?.className || '', /shion-lp-code-fence/);
-
-  // Cursor inside the code block: Obsidian shows the fences, keep full height.
-  const insidePos = text.indexOf('int x');
-  const inside = computeLivePreviewItems(text, [{ from: insidePos, to: insidePos }]).filter(
-    (i) => i.kind === 'line',
-  );
-  assert.equal(
-    inside.some((l) => l.className.includes('shion-lp-code-fence')),
-    false,
-    'revealed fences are not compacted',
-  );
-});
-
 test('Live Preview renders details/tabs/blockquote as block widgets and reveals source inside', () => {
   const text = [
     '{% details "标题" %}',

@@ -294,24 +294,6 @@ export function computeLivePreviewItems(
     });
   }
 
-  // ── fenced code blocks: compact the hidden fence rows ──────────────
-  // Obsidian hides the ``` fence text in LP but keeps its empty line row;
-  // collapse those rows to the blog's 1rem code padding while the cursor is
-  // outside the block (inside the block the fences are shown and keep their
-  // full line height).
-  for (let i = 0; i < lines.length; i++) {
-    if (!fenced.has(i + 1)) continue;
-    let end = i;
-    while (end + 1 < lines.length && fenced.has(end + 2)) end++;
-    const blockFrom = starts[i];
-    const blockTo = starts[end] + (lines[end]?.length ?? 0);
-    if (end > i && !selectionTouches(selections, blockFrom, blockTo)) {
-      addLineClass(i, 'shion-lp-code-fence');
-      addLineClass(end, 'shion-lp-code-fence');
-    }
-    i = end;
-  }
-
   // ── blank lines & native blockquotes ────────────────────────────────
   const lineIsQuote = (index: number): boolean => {
     if (fenced.has(index + 1)) return false;
