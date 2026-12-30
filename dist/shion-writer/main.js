@@ -1282,10 +1282,55 @@ function computeLivePreviewItems(text, selections, options = {}) {
       addLineClass(line - 1, classes.join(" "));
     });
   }
+  const leadingCols = (raw) => {
+    let cols = 0;
+    for (const ch of raw) {
+      if (ch === " ") cols++;
+      else if (ch === "	") cols += 4;
+      else break;
+    }
+    return cols;
+  };
+  const LIST_MARKER_RE = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+/;
+  const listMarkerIndent = (index) => {
+    const m = LIST_MARKER_RE.exec(lines[index] ?? "");
+    return m ? leadingCols(m[1]) : null;
+  };
+  const quoteIndentCols = (index) => {
+    const raw = lines[index] ?? "";
+    const m = /^([ \t]*)>/.exec(raw);
+    return m ? leadingCols(m[1]) : null;
+  };
+  const quoteInListContext = (index, cols) => {
+    for (let j = index - 1; j >= 0; j--) {
+      const raw = lines[j] ?? "";
+      if (raw.trim() === "") return false;
+      if (/^[ \t]*>/.test(raw)) continue;
+      const marker = listMarkerIndent(j);
+      if (marker !== null) return marker <= cols;
+      if (leadingCols(raw) < cols) return false;
+    }
+    return false;
+  };
   const lineIsQuote = (index) => {
     if (fenced.has(index + 1)) return false;
-    return /^\s{0,3}>/.test(lines[index] ?? "");
+    const cols = quoteIndentCols(index);
+    if (cols === null) return false;
+    if (cols <= 3) return true;
+    return quoteInListContext(index, cols);
   };
+  const enclosingListIndent = (index, cols) => {
+    for (let j = index - 1; j >= 0; j--) {
+      const raw = lines[j] ?? "";
+      if (raw.trim() === "") return null;
+      if (quoteIndentCols(j) !== null) continue;
+      const marker = listMarkerIndent(j);
+      if (marker !== null) return marker <= cols ? marker : null;
+      if (leadingCols(raw) < cols) return null;
+    }
+    return null;
+  };
+  const indentClass = (cols) => Math.min(16, Math.max(0, cols));
   const replacedLineSpan = (fromOffset, toOffset) => [
     lineOf(fromOffset),
     lineOf(Math.max(fromOffset, toOffset - 1))
@@ -1309,12 +1354,20 @@ function computeLivePreviewItems(text, selections, options = {}) {
     if (lineIsQuote(i) && !inReplacedRange(from)) {
       const prevQuote = i > 0 && lineIsQuote(i - 1);
       const nextQuote = i + 1 < lines.length && lineIsQuote(i + 1);
-      if (!prevQuote || !nextQuote) {
-        const classes = [];
-        if (!prevQuote) classes.push("shion-lp-quote-first");
-        if (!nextQuote) classes.push("shion-lp-quote-last");
-        addLineClass(i, classes.join(" "));
+      const classes = ["shion-lp-quote-line"];
+      if (!prevQuote) classes.push("shion-lp-quote-first");
+      if (!nextQuote) classes.push("shion-lp-quote-last");
+      const cols = quoteIndentCols(i) ?? 0;
+      const listIndent = enclosingListIndent(i, cols);
+      if (listIndent !== null) {
+        classes.push(`shion-lp-quote-list-${indentClass(listIndent)}`);
       }
+      addLineClass(i, classes.join(" "));
+      continue;
+    }
+    const markerIndent = listMarkerIndent(i);
+    if (markerIndent !== null) {
+      addLineClass(i, `shion-lp-list-indent-${indentClass(markerIndent)}`);
     }
   }
   for (const [line0, classes] of lineClasses) {

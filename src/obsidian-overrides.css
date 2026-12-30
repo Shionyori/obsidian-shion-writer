@@ -1194,14 +1194,62 @@ body:not(.shion-plain) .shion-doc .cm-formatting-header {
   color: var(--color-text-tertiary);
 }
 
-/* Quotes (native `>` in LP; `{% blockquote %}` is handled by line classes) */
-body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote {
+/* Quotes (native `>` in LP; `{% blockquote %}` is handled by line classes).
+ * Our styling is scoped to real source quote lines (`shion-lp-quote-line`,
+ * added by lp-model). Obsidian's HyperMD tokenizer can leak the
+ * HyperMD-quote class onto the line that follows an indented list quote
+ * (e.g. the next nested list item); reset those ghost lines. */
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote::before {
+  content: none !important;
+  display: none !important;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote:not(.shion-lp-quote-line) {
+  background: transparent !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-style: normal !important;
+}
+
+body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-line {
   border-left: 4px solid var(--color-primary-light);
   background: var(--color-code-bg);
   color: var(--color-text-secondary);
   padding-left: var(--spacing-lg);
   padding-right: var(--spacing-lg);
+  /* Override Obsidian's inline hanging indent (`text-indent: -Xpx;
+   * padding-inline-start: Xpx`) so our own box metrics win. */
+  padding-inline-start: var(--spacing-lg) !important;
+  text-indent: 0 !important;
   box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+/* Hide the literal indentation spaces and format marker that Obsidian keeps
+ * inside quote lines; the quote box indentation is handled by
+ * shion-lp-quote-list-* below. When editing a quote line, keep the `>`
+ * marker visible as an overlay inside the left padding so it does not shift
+ * the text. */
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line
+  .cm-hmd-list-indent,
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line
+  .cm-hmd-indent-in-quote {
+  display: none !important;
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line
+  .cm-formatting-quote {
+  position: absolute !important;
+  left: 6px;
+  pointer-events: none;
 }
 
 /* Native `>` quotes in LP mirror the reading-view/blog blockquote: 10px
@@ -1213,17 +1261,252 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
   padding-top: var(--spacing-md);
   border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
-  position: relative;
-}
-
-body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first::before {
-  content: none;
 }
 
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-last {
   padding-bottom: var(--spacing-md);
   border-bottom-left-radius: var(--radius-md);
   border-bottom-right-radius: var(--radius-md);
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-0 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 1.6em);
+  left: 1.6em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-1 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 2.1625em);
+  left: 2.1625em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-2 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 2.725em);
+  left: 2.725em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-3 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 3.2875em);
+  left: 3.2875em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-4 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 3.85em);
+  left: 3.85em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-5 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 4.4125em);
+  left: 4.4125em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-6 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 4.975em);
+  left: 4.975em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-7 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 5.5375em);
+  left: 5.5375em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-8 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 6.1em);
+  left: 6.1em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-9 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 6.6625em);
+  left: 6.6625em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-10 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 7.225em);
+  left: 7.225em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-11 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 7.7875em);
+  left: 7.7875em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-12 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 8.35em);
+  left: 8.35em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-13 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 8.9125em);
+  left: 8.9125em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-14 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 9.475em);
+  left: 9.475em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-15 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 10.0375em);
+  left: 10.0375em;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote.shion-lp-quote-line.shion-lp-quote-list-16 {
+  /* Obsidian's .cm-content > * sets margin: 0 !important, so indent the
+   * box with width/relative-left instead of margin-left. */
+  width: calc(100% - 10.6em);
+  left: 10.6em;
+}
+
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-0 {
+  padding-inline-start: 1.6em !important;
+  text-indent: -1.6em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-1 {
+  padding-inline-start: 2.1625em !important;
+  text-indent: -2.1625em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-2 {
+  padding-inline-start: 2.725em !important;
+  text-indent: -2.725em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-3 {
+  padding-inline-start: 3.2875em !important;
+  text-indent: -3.2875em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-4 {
+  padding-inline-start: 3.85em !important;
+  text-indent: -3.85em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-5 {
+  padding-inline-start: 4.4125em !important;
+  text-indent: -4.4125em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-6 {
+  padding-inline-start: 4.975em !important;
+  text-indent: -4.975em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-7 {
+  padding-inline-start: 5.5375em !important;
+  text-indent: -5.5375em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-8 {
+  padding-inline-start: 6.1em !important;
+  text-indent: -6.1em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-9 {
+  padding-inline-start: 6.6625em !important;
+  text-indent: -6.6625em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-10 {
+  padding-inline-start: 7.225em !important;
+  text-indent: -7.225em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-11 {
+  padding-inline-start: 7.7875em !important;
+  text-indent: -7.7875em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-12 {
+  padding-inline-start: 8.35em !important;
+  text-indent: -8.35em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-13 {
+  padding-inline-start: 8.9125em !important;
+  text-indent: -8.9125em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-14 {
+  padding-inline-start: 9.475em !important;
+  text-indent: -9.475em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-15 {
+  padding-inline-start: 10.0375em !important;
+  text-indent: -10.0375em !important;
+}
+body:not(.shion-plain)
+  .shion-doc
+  .cm-line.HyperMD-quote:not(.shion-lp-quote-line).shion-lp-list-indent-16 {
+  padding-inline-start: 10.6em !important;
+  text-indent: -10.6em !important;
 }
 
 /* Horizontal rule in Live Preview: theme dotted gradient (reading view uses

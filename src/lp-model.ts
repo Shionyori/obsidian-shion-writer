@@ -295,10 +295,58 @@ export function computeLivePreviewItems(
   }
 
   // ── blank lines & native blockquotes ────────────────────────────────
+  const leadingCols = (raw: string): number => {
+    let cols = 0;
+    for (const ch of raw) {
+      if (ch === ' ') cols++;
+      else if (ch === '\t') cols += 4;
+      else break;
+    }
+    return cols;
+  };
+  const LIST_MARKER_RE = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+/;
+  const listMarkerIndent = (index: number): number | null => {
+    const m = LIST_MARKER_RE.exec(lines[index] ?? '');
+    return m ? leadingCols(m[1]) : null;
+  };
+  const quoteIndentCols = (index: number): number | null => {
+    const raw = lines[index] ?? '';
+    const m = /^([ \t]*)>/.exec(raw);
+    return m ? leadingCols(m[1]) : null;
+  };
+  // A quote indented 4+ spaces is only a blockquote when it continues a list
+  // item (otherwise it is an indented code block).
+  const quoteInListContext = (index: number, cols: number): boolean => {
+    for (let j = index - 1; j >= 0; j--) {
+      const raw = lines[j] ?? '';
+      if (raw.trim() === '') return false;
+      if (/^[ \t]*>/.test(raw)) continue;
+      const marker = listMarkerIndent(j);
+      if (marker !== null) return marker <= cols;
+      if (leadingCols(raw) < cols) return false;
+    }
+    return false;
+  };
   const lineIsQuote = (index: number): boolean => {
     if (fenced.has(index + 1)) return false;
-    return /^\s{0,3}>/.test(lines[index] ?? '');
+    const cols = quoteIndentCols(index);
+    if (cols === null) return false;
+    if (cols <= 3) return true;
+    return quoteInListContext(index, cols);
   };
+  // Indentation (in source columns) of the list item a quote is nested in.
+  const enclosingListIndent = (index: number, cols: number): number | null => {
+    for (let j = index - 1; j >= 0; j--) {
+      const raw = lines[j] ?? '';
+      if (raw.trim() === '') return null;
+      if (quoteIndentCols(j) !== null) continue;
+      const marker = listMarkerIndent(j);
+      if (marker !== null) return marker <= cols ? marker : null;
+      if (leadingCols(raw) < cols) return null;
+    }
+    return null;
+  };
+  const indentClass = (cols: number): number => Math.min(16, Math.max(0, cols));
   const replacedLineSpan = (fromOffset: number, toOffset: number): [number, number] => [
     lineOf(fromOffset),
     lineOf(Math.max(fromOffset, toOffset - 1)),
@@ -325,12 +373,20 @@ export function computeLivePreviewItems(
     if (lineIsQuote(i) && !inReplacedRange(from)) {
       const prevQuote = i > 0 && lineIsQuote(i - 1);
       const nextQuote = i + 1 < lines.length && lineIsQuote(i + 1);
-      if (!prevQuote || !nextQuote) {
-        const classes: string[] = [];
-        if (!prevQuote) classes.push('shion-lp-quote-first');
-        if (!nextQuote) classes.push('shion-lp-quote-last');
-        addLineClass(i, classes.join(' '));
+      const classes: string[] = ['shion-lp-quote-line'];
+      if (!prevQuote) classes.push('shion-lp-quote-first');
+      if (!nextQuote) classes.push('shion-lp-quote-last');
+      const cols = quoteIndentCols(i) ?? 0;
+      const listIndent = enclosingListIndent(i, cols);
+      if (listIndent !== null) {
+        classes.push(`shion-lp-quote-list-${indentClass(listIndent)}`);
       }
+      addLineClass(i, classes.join(' '));
+      continue;
+    }
+    const markerIndent = listMarkerIndent(i);
+    if (markerIndent !== null) {
+      addLineClass(i, `shion-lp-list-indent-${indentClass(markerIndent)}`);
     }
   }
 

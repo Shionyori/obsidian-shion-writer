@@ -209,8 +209,10 @@ const LP_HTML = `
       <div class="cm-line HyperMD-codeblock HyperMD-codeblock-end"><span class="cm-formatting">&#96;&#96;&#96;</span></div>
       <div class="cm-line shion-lp-paragraph-gap" id="lp-gap"></div>
       <div class="cm-line shion-lp-hidden-marker-line" id="lp-hidden"></div>
-      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-first" id="lp-quote-first"><span>引用一</span></div>
-      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-last" id="lp-quote-last"><span>引用二</span></div>
+      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-line shion-lp-quote-first" id="lp-quote-first"><span>引用一</span></div>
+      <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-line shion-lp-quote-last" id="lp-quote-last"><span>引用二</span></div>
+      <div class="cm-line HyperMD-list-line HyperMD-list-line-1 HyperMD-list-line-nobullet HyperMD-quote HyperMD-quote-1 HyperMD-quote-lazy shion-lp-quote-line shion-lp-quote-first shion-lp-quote-last shion-lp-quote-list-4" id="lp-quote-nested" style="text-indent: -76px; padding-inline-start: 76px"><span class="cm-formatting-quote">&#62; </span><span>嵌套引用</span></div>
+      <div class="cm-line HyperMD-list-line HyperMD-list-line-2 HyperMD-quote HyperMD-quote-1 HyperMD-quote-lazy shion-lp-list-indent-4" id="lp-quote-ghost" style="text-indent: -88px; padding-inline-start: 88px"><span>幽灵列表行</span></div>
       <span class="shion-lp-widget shion-lp-table-widget" id="lp-glued-widget"><div class="table-wrapper"><table id="lp-glued-table"><thead><tr><th>方法</th><th>调用时机</th><th>返回值含义</th></tr></thead><tbody><tr><td><code>await_ready()</code></td><td><code>co_await</code> 执行时首先调用</td><td><code>true</code>不挂起；<code>false</code>需要挂起</td></tr></tbody></table></div></span>
       <div class="cm-line"><div class="cm-embed-block cm-table-widget markdown-rendered" id="lp-table-widget"><div class="table-wrapper"><table id="lp-table"><thead><tr><th><div class="table-cell-wrapper" id="lp-table-cell">A</div></th></tr></thead><tbody><tr><td><div class="table-cell-wrapper">B</div></td></tr></tbody></table></div><div class="table-cell-wrapper" id="lp-table-cell-editor"><div class="cm-editor"><div class="cm-scroller" id="lp-cell-scroller"><div class="cm-content"><div class="cm-line">A</div></div></div></div></div></div></div>
     </div></div>
@@ -234,7 +236,7 @@ const cs = (sel, pseudo) => {
   const el = document.querySelector(sel);
   if (!el) return null;
   const s = getComputedStyle(el, pseudo || null);
-  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right','wordBreak','overflowWrap'];
+  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right','wordBreak','overflowWrap','textIndent'];
   const r = {};
   for (const k of pick) r[k] = s[k];
   return r;
@@ -300,6 +302,8 @@ out.lp = {
   quoteFirst: cs('#lp-quote-first'),
   quoteLast: cs('#lp-quote-last'),
   quoteGlyph: cs('#lp-quote-first', '::before'),
+  quoteNested: cs('#lp-quote-nested'),
+  quoteGhost: cs('#lp-quote-ghost'),
   lpTable: cs('#lp-table'),
   lpTableCell: cs('#lp-table-cell'),
   lpCellScroller: cs('#lp-cell-scroller'),
@@ -586,6 +590,9 @@ expect('reading blockquote quote glyph matches blog (top-left overlay)', L.quote
 expect('LP quote first line uses blog rounded 10px corners', LP.quoteFirst.borderRadius, (v) => /^10px 10px/.test(v));
 expect('LP quote last line uses blog rounded 10px corners', LP.quoteLast.borderRadius, (v) => /10px 10px$/.test(v));
 expect('LP quote glyph is removed', LP.quoteGlyph, (v) => !v || v.content === 'none');
+expect('LP nested quote overrides Obsidian hanging indent and indents the box', LP.quoteNested, (v) => v && v.paddingLeft === '24px' && v.textIndent === '0px' && parseFloat(v.left) > 50);
+expect('LP ghost quote line resets quote styling', LP.quoteGhost, (v) => v && (v.backgroundColor === 'rgba(0, 0, 0, 0)' || v.backgroundColor === 'transparent') && /^0px/.test(v.borderLeft));
+expect('LP ghost list line restores Obsidian list hanging indent', LP.quoteGhost, (v) => parseFloat(v.paddingLeft) > 50 && parseFloat(v.textIndent) < -50);
 expect('LP note card uses blog-style rounded 10px corners (incl. left rail)', LP.noteLine.borderRadius, (v) => /^10px/.test(v));
 expect('LP properties container stays inside card width', LP.sizer && L.metadata, (v) => Boolean(v));
 const shots = [];

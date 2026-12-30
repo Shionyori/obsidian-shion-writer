@@ -200,6 +200,34 @@ test('Live Preview note code blocks are marked as a code band inside the note bo
   assert.doesNotMatch(lineAt(7).className, /shion-lp-paragraph-gap/);
 });
 
+test('Live Preview styles quotes nested in lists and marks ghost-safe list lines', () => {
+  const text = [
+    '- 外层层级',
+    '    - 嵌套列表项',
+    '    > 列表内的引用',
+    '    - 嵌套列表项二',
+    '',
+    '> 顶层引用',
+  ].join('\n');
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  const items = computeLivePreviewItems(text, [{ from: 0, to: 0 }]).filter(
+    (i) => i.kind === 'line',
+  );
+  const lineAt = (ln) => items.find((l) => l.from === starts[ln - 1]);
+  const nestedQuote = lineAt(3);
+  assert.match(nestedQuote.className, /shion-lp-quote-line/);
+  assert.match(nestedQuote.className, /shion-lp-quote-first/);
+  assert.match(nestedQuote.className, /shion-lp-quote-last/);
+  assert.match(nestedQuote.className, /shion-lp-quote-list-4/);
+  const nextList = lineAt(4);
+  assert.match(nextList.className, /shion-lp-list-indent-4/);
+  assert.doesNotMatch(nextList.className, /shion-lp-quote-line/);
+  const topQuote = lineAt(6);
+  assert.match(topQuote.className, /shion-lp-quote-line/);
+  assert.doesNotMatch(topQuote.className, /shion-lp-quote-list-/);
+});
+
 test('Live Preview renders details/tabs/blockquote as block widgets and reveals source inside', () => {
   const text = [
     '{% details "标题" %}',
