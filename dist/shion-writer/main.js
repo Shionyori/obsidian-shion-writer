@@ -1282,6 +1282,54 @@ function computeLivePreviewItems(text, selections, options = {}) {
       addLineClass(line - 1, classes.join(" "));
     });
   }
+  const collectHighlights = (lineIndex2) => {
+    if (fenced.has(lineIndex2 + 1)) return;
+    const raw = lines[lineIndex2] ?? "";
+    if (!raw.includes("==")) return;
+    const lineFrom = starts[lineIndex2];
+    if (inReplacedRange(lineFrom)) return;
+    let i = 0;
+    let open = -1;
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        let n = 0;
+        while (raw[i + n] === "`") n++;
+        const closure = raw.indexOf("`".repeat(n), i + n);
+        i = closure !== -1 ? closure + n : i + n;
+        continue;
+      }
+      if (ch === "=" && raw[i + 1] === "=") {
+        if (open === -1) {
+          const next = raw[i + 2];
+          if (next !== void 0 && !/\s/.test(next) && next !== "=") open = i + 2;
+        } else {
+          const prev = raw[i - 1];
+          if (prev !== void 0 && !/\s/.test(prev) && prev !== "=") {
+            if (i > open) {
+              items.push({
+                kind: "mark",
+                from: lineFrom + open,
+                to: lineFrom + i,
+                className: "shion-lp-highlight"
+              });
+              items.push({ kind: "hl-pad", from: lineFrom + open, side: "start" });
+              items.push({ kind: "hl-pad", from: lineFrom + i, side: "end" });
+            }
+            open = -1;
+          }
+        }
+        i += 2;
+        continue;
+      }
+      i++;
+    }
+  };
+  for (let i = 0; i < lines.length; i++) collectHighlights(i);
   const leadingCols = (raw) => {
     let cols = 0;
     for (const ch of raw) {
@@ -1389,6 +1437,24 @@ function widgetKey(item) {
     item.markdown || ""
   ].join("|");
 }
+var HighlightPadWidget = class _HighlightPadWidget extends import_view.WidgetType {
+  constructor(side) {
+    super();
+    this.side = side;
+  }
+  eq(other) {
+    return other instanceof _HighlightPadWidget && other.side === this.side;
+  }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = `shion-lp-highlight-pad shion-lp-highlight-pad-${this.side}`;
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
+  ignoreEvent() {
+    return true;
+  }
+};
 var ShionWidget = class _ShionWidget extends import_view.WidgetType {
   constructor(item, plugin) {
     super();
@@ -1514,6 +1580,11 @@ function buildDecorations(state, plugin) {
       if (item.to > item.from) {
         ranges.push(import_view.Decoration.mark({ class: item.className }).range(item.from, item.to));
       }
+    } else if (item.kind === "hl-pad") {
+      const widget = new HighlightPadWidget(item.side);
+      ranges.push(
+        import_view.Decoration.widget({ widget, side: item.side === "start" ? -1 : 1 }).range(item.from)
+      );
     } else if (item.kind === "hide") {
       if (item.to > item.from) {
         ranges.push(import_view.Decoration.replace({}).range(item.from, item.to));

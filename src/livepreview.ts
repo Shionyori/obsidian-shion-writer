@@ -27,6 +27,27 @@ function widgetKey(item: Extract<LPItem, { kind: 'widget' }>): string {
   ].join('|');
 }
 
+class HighlightPadWidget extends WidgetType {
+  constructor(private readonly side: 'start' | 'end') {
+    super();
+  }
+
+  eq(other: WidgetType): boolean {
+    return other instanceof HighlightPadWidget && other.side === this.side;
+  }
+
+  toDOM(): HTMLElement {
+    const span = document.createElement('span');
+    span.className = `shion-lp-highlight-pad shion-lp-highlight-pad-${this.side}`;
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 class ShionWidget extends WidgetType {
   private readonly key: string;
 
@@ -169,6 +190,11 @@ function buildDecorations(state: EditorState, plugin: ShionPluginLike): Decorati
       if (item.to > item.from) {
         ranges.push(Decoration.mark({ class: item.className }).range(item.from, item.to));
       }
+    } else if (item.kind === 'hl-pad') {
+      const widget = new HighlightPadWidget(item.side);
+      ranges.push(
+        Decoration.widget({ widget, side: item.side === 'start' ? -1 : 1 }).range(item.from),
+      );
     } else if (item.kind === 'hide') {
       if (item.to > item.from) {
         ranges.push(Decoration.replace({}).range(item.from, item.to));

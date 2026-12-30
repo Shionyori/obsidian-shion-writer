@@ -3412,11 +3412,59 @@ body:not(.shion-plain) .shion-doc .cm-strong {
   font-weight: 700;
 }
 
+/* Obsidian splits `==highlight==` into per-token .cm-highlight spans at
+ * bold/italic/inline-code boundaries. Our own shion-lp-highlight mark
+ * decoration covers the whole range so its segments (including the hidden
+ * marker gaps) paint one continuous band; horizontal padding and rounded
+ * outer corners come from the hl-pad widgets at the range edges. */
 body:not(.shion-plain) .shion-doc .cm-highlight {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-highlight {
   background: var(--mark-bg);
-  color: var(--mark-text);
-  padding: 0.1em 0.28em;
-  border-radius: 4px;
+  padding: 0.1em 0;
+  border-radius: 0;
+}
+
+body:not(.shion-plain) .shion-doc .cm-inline-code .shion-lp-highlight,
+body:not(.shion-plain) .shion-doc .cm-inline-code.shion-lp-highlight {
+  background: transparent;
+  padding: 0;
+}
+
+body:not(.shion-plain) .shion-doc .cm-highlight.cm-inline-code,
+body:not(.shion-plain) .shion-doc .cm-inline-code:has(.shion-lp-highlight) {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--mark-bg)) !important;
+  /* match the mark band's 0.1em vertical padding so the chip doesn't leave
+   * a vertical step against neighbouring highlight segments */
+  padding-block: 0.261em !important;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-highlight .cm-strong,
+body:not(.shion-plain) .shion-doc .cm-strong .shion-lp-highlight {
+  color: var(--color-primary);
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-highlight-pad {
+  display: inline-block;
+  width: 0.28em;
+  height: 1.475em;
+  vertical-align: -0.36em;
+  background: var(--mark-bg);
+  pointer-events: none;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-highlight-pad-start {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+
+body:not(.shion-plain) .shion-doc .shion-lp-highlight-pad-end {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
 }
 
 body:not(.shion-plain) .shion-doc .cm-strikethrough {

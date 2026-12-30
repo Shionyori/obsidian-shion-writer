@@ -29,7 +29,8 @@ export type LPItem =
       widget: LPWidgetKind;
       token?: TagToken;
       markdown?: string;
-    };
+    }
+  | { kind: 'hl-pad'; from: number; side: 'start' | 'end' };
 
 export interface SelectionRange {
   from: number;
@@ -293,6 +294,62 @@ export function computeLivePreviewItems(
       addLineClass(line - 1, classes.join(' '));
     });
   }
+
+  // ── inline ==highlight== ranges ─────────────────────────────────────
+  // Obsidian's LP highlighting splits .cm-highlight into one span per inline
+  // token, so ==**bold** `code`== ends up as several separately padded chips.
+  // Wrap the whole highlighted range in our own mark decoration so the
+  // rendered highlight stays one continuous mark (like the blog <mark>).
+  const collectHighlights = (lineIndex: number): void => {
+    if (fenced.has(lineIndex + 1)) return;
+    const raw = lines[lineIndex] ?? '';
+    if (!raw.includes('==')) return;
+    const lineFrom = starts[lineIndex];
+    if (inReplacedRange(lineFrom)) return;
+    let i = 0;
+    let open = -1;
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === '`') {
+        let n = 0;
+        while (raw[i + n] === '`') n++;
+        const closure = raw.indexOf('`'.repeat(n), i + n);
+        i = closure !== -1 ? closure + n : i + n;
+        continue;
+      }
+      if (ch === '=' && raw[i + 1] === '=') {
+        if (open === -1) {
+          const next = raw[i + 2];
+          if (next !== undefined && !/\s/.test(next) && next !== '=') open = i + 2;
+        } else {
+          const prev = raw[i - 1];
+          if (prev !== undefined && !/\s/.test(prev) && prev !== '=') {
+            if (i > open) {
+              items.push({
+                kind: 'mark',
+                from: lineFrom + open,
+                to: lineFrom + i,
+                className: 'shion-lp-highlight',
+              });
+              // Edge caps give the split highlight segments the blog's
+              // 0.28em horizontal padding + 4px rounded outer corners.
+              items.push({ kind: 'hl-pad', from: lineFrom + open, side: 'start' });
+              items.push({ kind: 'hl-pad', from: lineFrom + i, side: 'end' });
+            }
+            open = -1;
+          }
+        }
+        i += 2;
+        continue;
+      }
+      i++;
+    }
+  };
+  for (let i = 0; i < lines.length; i++) collectHighlights(i);
 
   // ── blank lines & native blockquotes ────────────────────────────────
   const leadingCols = (raw: string): number => {

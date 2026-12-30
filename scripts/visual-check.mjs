@@ -207,6 +207,7 @@ const LP_HTML = `
       <div class="cm-line HyperMD-codeblock"><span class="cm-type">string</span> <span class="cm-variable">name</span> <span class="cm-operator">=</span> <span class="cm-string">"hi"</span>; <span class="cm-comment">// note</span></div>
       <div class="cm-line HyperMD-codeblock"><span class="cm-keyword">return</span> <span class="cm-bool">true</span>; <span class="cm-bool">false</span></div>
       <div class="cm-line HyperMD-codeblock HyperMD-codeblock-end"><span class="cm-formatting">&#96;&#96;&#96;</span></div>
+      <div class="cm-line" id="lp-hl-line"><span class="shion-lp-highlight-pad shion-lp-highlight-pad-start" id="lp-hl-start"></span><span class="cm-highlight cm-strong" id="lp-hl-strong"><span class="shion-lp-highlight" id="lp-hl-seg">被观察者</span></span><span class="cm-highlight cm-inline-code" id="lp-hl-code"><span class="shion-lp-highlight">std::function</span></span><span class="shion-lp-highlight-pad shion-lp-highlight-pad-end" id="lp-hl-end"></span></div>
       <div class="cm-line shion-lp-paragraph-gap" id="lp-gap"></div>
       <div class="cm-line shion-lp-hidden-marker-line" id="lp-hidden"></div>
       <div class="cm-line HyperMD-quote HyperMD-quote-1 shion-lp-quote-line shion-lp-quote-first" id="lp-quote-first"><span>引用一</span></div>
@@ -296,6 +297,10 @@ out.lp = {
   gluedWidget: cs('#lp-glued-widget'),
   gluedTableHead: cs('#lp-glued-table thead tr'),
   gluedTableBody: cs('#lp-glued-table tbody tr'),
+  hlSeg: cs('#lp-hl-seg'),
+  hlStrong: cs('#lp-hl-strong'),
+  hlCode: cs('#lp-hl-code'),
+  hlPad: cs('#lp-hl-start'),
   gapLine: cs('#lp .shion-lp-paragraph-gap'),
   hiddenLine: cs('#lp .shion-lp-hidden-marker-line'),
   header1After: cs('#lp .HyperMD-header-1', '::after'),
@@ -528,6 +533,10 @@ expect('LP note code first line gets band top border, no extra padding', LP.note
 expect('LP note code last line gets band bottom border, no extra padding', LP.noteCodeEnd, (v) => /1px solid/.test(v.borderBottom) && v.paddingBottom === '0px' && v.borderRadius === '0px');
 expect('LP rendered widget resets CM source whitespace', LP.gluedWidget, (v) => v && v.whiteSpace === 'normal' && v.wordBreak === 'normal' && v.overflowWrap === 'normal');
 expect('LP glued table thead/tbody column widths align', LP.gluedTableHead && LP.gluedTableBody, (v) => Boolean(v));
+expect('LP highlight segments paint one continuous band (no per-chip padding)', LP.hlSeg, (v) => v && v.backgroundColor === 'rgb(240, 228, 200)' && v.paddingLeft === '0px' && v.paddingRight === '0px' && v.borderRadius === '0px');
+expect('LP highlight pads carry the blog horizontal padding + band height', LP.hlPad, (v) => v && parseFloat(v.width) > 4 && parseFloat(v.height) > 20);
+expect('LP bold inside highlight keeps theme primary colour', LP.hlStrong.color, (v) => v === 'rgb(107, 130, 186)');
+expect('LP inline code inside highlight blends with mark background', LP.hlCode.backgroundColor, (v) => v !== 'rgba(0, 0, 0, 0)' && v !== 'rgb(240, 228, 200)');
 expect('LP header has breathing room matching reading', LP.header1.paddingTop, (v) => v === '33px');
 expect('reading paragraph has no top margin', L.p.marginTop, (v) => v === '0px');
 expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.height, (v) => Math.abs(parseFloat(v) - 15.255) < 0.05);
@@ -558,7 +567,7 @@ expect('reading card height stops at content (much smaller than scroll height)',
 expect('LP sizer no longer stretched to viewport height', LY.lpSizerMinHeight, (v) => v === '0px');
 expect('LP content padding-bottom cleared', LY.lpContentPaddingBottom, (v) => v === '0px');
 expect('LP scroller carries the scroll-past-end space', LY.lpScrollerPaddingBottom, (v) => parseFloat(v) > 600);
-expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2600);
+expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2900);
 
 expect('nested table cell editor does NOT get the 50vh scroll padding', LP.lpCellScroller.paddingBottom, (v) => v === '0px');
 expect('LP editable table keeps display:table', LP.lpTable.display, (v) => v === 'table');

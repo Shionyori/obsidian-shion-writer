@@ -228,6 +228,35 @@ test('Live Preview styles quotes nested in lists and marks ghost-safe list lines
   assert.doesNotMatch(topQuote.className, /shion-lp-quote-list-/);
 });
 
+test('Live Preview keeps ==highlight== with bold/inline-code as one range', () => {
+  const text =
+    '特点是==**被观察者**直接持有**观察者**的实例/回调（如 `std::function`、函数指针等）===，另有 `a == b` 和 a == b';
+  const items = computeLivePreviewItems(text, [{ from: 0, to: 0 }]);
+  const highlights = items.filter((i) => i.kind === 'mark' && i.className === 'shion-lp-highlight');
+  assert.equal(highlights.length, 1);
+  const hl = highlights[0];
+  assert.equal(
+    text.slice(hl.from, hl.to),
+    '**被观察者**直接持有**观察者**的实例/回调（如 `std::function`、函数指针等）',
+  );
+  const pads = items.filter((i) => i.kind === 'hl-pad');
+  assert.deepEqual(
+    pads.map((p) => [p.side, p.from]),
+    [
+      ['start', hl.from],
+      ['end', hl.to],
+    ],
+  );
+  // fenced code and inline code comparisons must not become highlights
+  const fenced = '```cpp\nconst char* s = "a == b";\n```';
+  assert.equal(
+    computeLivePreviewItems(fenced, [{ from: 0, to: 0 }]).some(
+      (i) => i.kind === 'mark' && i.className === 'shion-lp-highlight',
+    ),
+    false,
+  );
+});
+
 test('Live Preview renders details/tabs/blockquote as block widgets and reveals source inside', () => {
   const text = [
     '{% details "标题" %}',
