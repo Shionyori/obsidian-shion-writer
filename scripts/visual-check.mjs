@@ -583,9 +583,9 @@ expect('properties add button uses secondary text colour', L.metadataAdd.color, 
 expect('reading blockquote matches blog (10px radius all corners)', L.quote.borderRadius, (v) => v === '10px');
 expect('reading note box matches blog (10px radius all corners)', L.noteInfo.borderRadius, (v) => v === '10px');
 expect('reading blockquote quote glyph matches blog (top-left overlay)', L.quoteBefore, (v) => v && v.top === '-6px' && v.left === '4px' && v.opacity === '0.4');
-expect('LP quote first line keeps straight left rail', LP.quoteFirst.borderRadius, (v) => /^2px/.test(v) && /10px/.test(v));
-expect('LP quote last line keeps rounded right corners only', LP.quoteLast.borderRadius, (v) => /2px/.test(v) && /10px/.test(v));
-expect('LP quote glyph moved to top-right watermark', LP.quoteGlyph, (v) => v && v.right === '16px' && v.top === '8px');
+expect('LP quote first line uses blog rounded 10px corners', LP.quoteFirst.borderRadius, (v) => /^10px 10px/.test(v));
+expect('LP quote last line uses blog rounded 10px corners', LP.quoteLast.borderRadius, (v) => /10px 10px$/.test(v));
+expect('LP quote glyph matches blog (top-left hanging overlay)', LP.quoteGlyph, (v) => v && v.left === '4px' && v.top === '-6px' && v.opacity === '0.4');
 expect('LP note card uses blog-style rounded 10px corners (incl. left rail)', LP.noteLine.borderRadius, (v) => /^10px/.test(v));
 expect('LP properties container stays inside card width', LP.sizer && L.metadata, (v) => Boolean(v));
 const shots = [];
