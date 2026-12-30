@@ -3573,9 +3573,11 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote {
   box-shadow: var(--shadow-sm);
 }
 
-/* Native `>` quotes in LP mirror the reading-view/blog blockquote exactly:
- * 10px rounded corners on all four corners (the 4px left rail curves with
- * them) and the decorative opening quote hanging at the top-left corner. */
+/* Native `>` quotes in LP mirror the reading-view/blog blockquote: 10px
+ * rounded corners on all four corners (the 4px left rail curves with them).
+ * The decorative opening quote glyph is intentionally omitted in LP: its
+ * negative top offset / hanging position can misalign with the editor's
+ * line model and neighbouring lines. */
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
   padding-top: var(--spacing-md);
   border-top-left-radius: var(--radius-md);
@@ -3584,16 +3586,7 @@ body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first {
 }
 
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-first::before {
-  content: '\201C';
-  position: absolute;
-  top: -6px;
-  left: var(--spacing-xs);
-  font-size: 2.5rem;
-  font-family: Georgia, 'Times New Roman', serif;
-  color: var(--color-primary-light);
-  opacity: 0.4;
-  line-height: 1;
-  pointer-events: none;
+  content: none;
 }
 
 body:not(.shion-plain) .shion-doc .cm-line.HyperMD-quote.shion-lp-quote-last {

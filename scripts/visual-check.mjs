@@ -530,7 +530,7 @@ expect('LP paragraph gap line matches theme paragraph gap (0.9em)', LP.gapLine.h
 expect('LP hidden marker line collapses', LP.hiddenLine.height, (v) => Math.abs(parseFloat(v) - 5.9325) < 0.05);
 expect('LP quote first line has top padding + radius', LP.quoteFirst, (v) => v.paddingTop === '16px' && /10px/.test(v.borderRadius));
 expect('LP quote last line has bottom padding + radius', LP.quoteLast, (v) => v.paddingBottom === '16px' && /10px/.test(v.borderRadius));
-expect('LP quote shows opening glyph on first line', LP.quoteGlyph.content, (v) => v && v !== 'none' && v !== 'normal');
+expect('LP quote has no decorative opening glyph (avoids misalignment)', LP.quoteGlyph.content, (v) => v === 'none');
 
 
 expect('reading pre font-size = 0.85em of 16.95px', L.pre.fontSize, (v) => Math.abs(parseFloat(v) - 14.4075) < 0.05);
@@ -585,7 +585,7 @@ expect('reading note box matches blog (10px radius all corners)', L.noteInfo.bor
 expect('reading blockquote quote glyph matches blog (top-left overlay)', L.quoteBefore, (v) => v && v.top === '-6px' && v.left === '4px' && v.opacity === '0.4');
 expect('LP quote first line uses blog rounded 10px corners', LP.quoteFirst.borderRadius, (v) => /^10px 10px/.test(v));
 expect('LP quote last line uses blog rounded 10px corners', LP.quoteLast.borderRadius, (v) => /10px 10px$/.test(v));
-expect('LP quote glyph matches blog (top-left hanging overlay)', LP.quoteGlyph, (v) => v && v.left === '4px' && v.top === '-6px' && v.opacity === '0.4');
+expect('LP quote glyph is removed', LP.quoteGlyph, (v) => !v || v.content === 'none');
 expect('LP note card uses blog-style rounded 10px corners (incl. left rail)', LP.noteLine.borderRadius, (v) => /^10px/.test(v));
 expect('LP properties container stays inside card width', LP.sizer && L.metadata, (v) => Boolean(v));
 const shots = [];
