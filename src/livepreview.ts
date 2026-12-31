@@ -113,7 +113,13 @@ class ShionWidget extends WidgetType {
       }
       case 'block': {
         if (!item.token) break;
-        wrapper.classList.add('shion-lp-block-widget');
+        // The widget renders the reading-view component DOM (tabs, details,
+        // note, blockquote), so mark it as rendered markdown too. Without
+        // these classes the reading-view rules for nested content (code
+        // blocks + line-number gutter, Prism tokens, copy button) do not
+        // match, e.g. a code block inside tabs stacks its gutter above the
+        // code instead of sitting beside it.
+        wrapper.classList.add('shion-lp-block-widget', 'markdown-rendered', 'shion-doc');
         // Clicking text enters the raw markdown source (cursor inside the
         // range hides the widget). Interactive descendants keep working:
         // links navigate, tab buttons switch panels, summary toggles details.

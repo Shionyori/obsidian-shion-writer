@@ -4034,6 +4034,20 @@ body:not(.shion-plain) .shion-doc .shion-lp-widget .tag-link-card {
   margin: 0;
 }
 
+/* Obsidian's global `button` rule gives every button a raised box-shadow,
+ * a pill-ish border-radius and a fixed input height. Reset those on tab
+ * labels so they sit flush inside the tabs header bar instead of looking
+ * like floating buttons on top of the card. */
+body:not(.shion-plain) .shion-doc .tabs .tab-btn {
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body:not(.shion-plain) .shion-doc .tabs .tab-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
 /* Live Preview table preview widget (for tables glued to a paragraph line) */
 body:not(.shion-plain) .shion-doc .shion-lp-table-widget {
   cursor: pointer;

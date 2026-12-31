@@ -216,6 +216,19 @@ const LP_HTML = `
       <div class="cm-line HyperMD-list-line HyperMD-list-line-2 HyperMD-quote HyperMD-quote-1 HyperMD-quote-lazy shion-lp-list-indent-4" id="lp-quote-ghost" style="text-indent: -88px; padding-inline-start: 88px"><span>幽灵列表行</span></div>
       <span class="shion-lp-widget shion-lp-table-widget" id="lp-glued-widget"><div class="table-wrapper"><table id="lp-glued-table"><thead><tr><th>方法</th><th>调用时机</th><th>返回值含义</th></tr></thead><tbody><tr><td><code>await_ready()</code></td><td><code>co_await</code> 执行时首先调用</td><td><code>true</code>不挂起；<code>false</code>需要挂起</td></tr></tbody></table></div></span>
       <div class="cm-line"><div class="cm-embed-block cm-table-widget markdown-rendered" id="lp-table-widget"><div class="table-wrapper"><table id="lp-table"><thead><tr><th><div class="table-cell-wrapper" id="lp-table-cell">A</div></th></tr></thead><tbody><tr><td><div class="table-cell-wrapper">B</div></td></tr></tbody></table></div><div class="table-cell-wrapper" id="lp-table-cell-editor"><div class="cm-editor"><div class="cm-scroller" id="lp-cell-scroller"><div class="cm-content"><div class="cm-line">A</div></div></div></div></div></div></div>
+      <span class="shion-lp-widget shion-lp-block-widget markdown-rendered shion-doc" id="lp-tabs-widget">
+        <div class="tabs" id="lp-widget-tabs">
+          <div class="tabs-header"><button class="tab-btn active" data-tab="0">TypeScript</button></div>
+          <div class="tabs-content"><div class="tab-panel active" data-tab="0">
+            <pre class="shion-has-ln language-ts" id="lp-widget-pre">
+              <span class="shion-code-gutter" id="lp-widget-gutter" aria-hidden="true">1
+2</span>
+              <code id="lp-widget-code"><span class="shion-code-line"><span class="token keyword" id="lp-widget-keyword">const</span> x: <span class="token builtin">number</span> = <span class="token number">1</span>;</span><span class="shion-code-line"><span class="token keyword">const</span> y = 2;</span></code>
+              <button class="copy-code-button" id="lp-widget-copy">Copy</button>
+            </pre>
+          </div></div>
+        </div>
+      </span>
     </div></div>
   </div></div></div>
 </div></div>
@@ -237,7 +250,7 @@ const cs = (sel, pseudo) => {
   const el = document.querySelector(sel);
   if (!el) return null;
   const s = getComputedStyle(el, pseudo || null);
-  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','left','top','bottom','right','wordBreak','overflowWrap','textIndent'];
+  const pick = ['fontFamily','fontSize','lineHeight','color','backgroundColor','borderRadius','padding','paddingTop','paddingBottom','paddingLeft','paddingRight','margin','borderBottom','borderLeft','borderRight','borderTop','width','maxWidth','marginTop','marginBottom','boxShadow','display','height','minHeight','textDecoration','backgroundImage','textUnderlineOffset','content','fontWeight','fontStyle','opacity','overflow','whiteSpace','position','left','top','bottom','right','wordBreak','overflowWrap','textIndent'];
   const r = {};
   for (const k of pick) r[k] = s[k];
   return r;
@@ -313,6 +326,10 @@ out.lp = {
   lpTableCell: cs('#lp-table-cell'),
   lpCellScroller: cs('#lp-cell-scroller'),
   lpTableCellEditor: cs('#lp-table-cell-editor'),
+  lpWidgetPre: cs('#lp-widget-pre'),
+  lpWidgetCode: cs('#lp-widget-code'),
+  lpWidgetCopy: cs('#lp-widget-copy'),
+  lpWidgetKeyword: cs('#lp-widget-keyword'),
 };
 const pv = document.querySelector('#preview');
 const sz = document.querySelector('.markdown-preview-sizer');
@@ -332,6 +349,14 @@ out.layout = {
   lpScrollerScrollHeight: lpScroller.scrollHeight,
   lpScrollerClientHeight: lpScroller.clientHeight,
 };
+{
+  const g = document.querySelector('#lp-widget-gutter').getBoundingClientRect();
+  const c = document.querySelector('#lp-widget-code').getBoundingClientRect();
+  const p = document.querySelector('#lp-widget-pre').getBoundingClientRect();
+  out.layout.lpWidgetGutter = { left: g.left, right: g.right, top: g.top, width: g.width };
+  out.layout.lpWidgetCode = { left: c.left, right: c.right, top: c.top };
+  out.layout.lpWidgetPre = { left: p.left, right: p.right, top: p.top, bottom: p.bottom };
+}
 const pre = document.createElement('pre');
 pre.id = 'metrics';
 pre.textContent = JSON.stringify(out);
@@ -464,6 +489,9 @@ expect('blockquote background code-bg', L.quote.backgroundColor, (v) => v === 'r
 expect('details radius 10px', L.details.borderRadius, (v) => v === '10px');
 expect('tab active color primary', L.tabActive.color, (v) => v === 'rgb(107, 130, 186)');
 expect('tab active bg primary-soft', L.tabActive.backgroundColor, (v) => v === 'rgb(231, 236, 246)');
+expect('tab buttons are flush with the header (no Obsidian button shadow)', L.tabActive.boxShadow, (v) => v === 'none');
+expect('tab buttons have square corners', L.tabActive.borderRadius, (v) => v === '0px');
+expect('inactive tab buttons have no shadow either', L.tabInactive.boxShadow, (v) => v === 'none');
 expect('link card display flex', L.linkCard.display, (v) => v === 'flex');
 expect('link card radius 10px', L.linkCard.borderRadius, (v) => v === '10px');
 expect('link card title bold 600', L.linkCardTitle.fontWeight, (v) => v === '600');
@@ -502,6 +530,15 @@ expect('LP code begin hides counter marker', LP.codeBeginBefore, (v) => v && v.d
 expect('LP code line ::before is counter', LP.codeLineBefore.content, (v) => /counter\(shion-ln\)/.test(v));
 expect('LP sizer card bg', LP.sizer.backgroundColor, (v) => v === 'rgb(251, 251, 253)');
 
+
+// ── LP block widget (tabs) with code block ───────────────────
+expect('LP widget code block is flex with side-by-side gutter', LP.lpWidgetPre.display, (v) => v === 'flex');
+expect('LP widget gutter sits left of the code (does not stack above it)', L.layout.lpWidgetGutter, (v) => v.right <= L.layout.lpWidgetCode.left + 1 && v.width > 40);
+expect('LP widget gutter and code share the same top padding', L.layout.lpWidgetGutter, (v) => Math.abs(v.top - L.layout.lpWidgetCode.top) < 1);
+expect('LP widget gutter stays inside the code block box', L.layout.lpWidgetPre, (v) => L.layout.lpWidgetGutter.left >= v.left - 1 && L.layout.lpWidgetCode.right <= v.right + 1);
+expect('LP widget code block has theme code background', LP.lpWidgetPre.backgroundColor, (v) => v === 'rgb(239, 239, 245)');
+expect('LP widget copy button is absolutely positioned in the block', LP.lpWidgetCopy.position, (v) => v === 'absolute');
+expect('LP widget Prism keyword uses theme keyword', LP.lpWidgetKeyword.color, (v) => v === 'rgb(112, 109, 200)');
 
 // ── Live Preview fidelity assertions ──────────────────────────
 expect('reading view hides Obsidian list-bullet (theme draws li::before)', L.readingBullet.display, (v) => v === 'none');
@@ -567,7 +604,7 @@ expect('reading card height stops at content (much smaller than scroll height)',
 expect('LP sizer no longer stretched to viewport height', LY.lpSizerMinHeight, (v) => v === '0px');
 expect('LP content padding-bottom cleared', LY.lpContentPaddingBottom, (v) => v === '0px');
 expect('LP scroller carries the scroll-past-end space', LY.lpScrollerPaddingBottom, (v) => parseFloat(v) > 600);
-expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 2900);
+expect('LP card ends near content height', LY.lpSizerHeight, (v) => v < 3200);
 
 expect('nested table cell editor does NOT get the 50vh scroll padding', LP.lpCellScroller.paddingBottom, (v) => v === '0px');
 expect('LP editable table keeps display:table', LP.lpTable.display, (v) => v === 'table');

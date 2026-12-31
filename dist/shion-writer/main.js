@@ -1514,7 +1514,7 @@ var ShionWidget = class _ShionWidget extends import_view.WidgetType {
       }
       case "block": {
         if (!item.token) break;
-        wrapper.classList.add("shion-lp-block-widget");
+        wrapper.classList.add("shion-lp-block-widget", "markdown-rendered", "shion-doc");
         wrapper.addEventListener("mousedown", (ev) => {
           const target = ev.target;
           if (target && target.closest("a, button, summary, input, label")) return;
